@@ -24,6 +24,8 @@
 - O navegador só toca som depois de um toque na página. No Android o aviso do sistema não aparece, só o da tela e o som.
 - Acesso devolvido volta com a senha antiga; na dúvida, gere um link novo.
 
+- Se a sessão vence antes de confirmar um registro sem resposta no balcão, a tela vai para "Entrar" e esquece o envio: confira em Pedidos antes de refazer.
+
 ## Evidências
 | Critério | Como foi verificado |
 |---|---|

@@ -42,12 +42,18 @@ export function CounterForm({ period, models }: Props) {
   /** Envio sem resposta: pode ter sido gravado, então só dá para repetir exatamente o mesmo. */
   const [unconfirmed, setUnconfirmed] = useState<CreateCounterBooking | null>(null);
   const [sentPlate, setSentPlate] = useState("");
+  /** Datas em tela no último envio: com outras, o aviso dele não vale mais. */
+  const [sentPeriod, setSentPeriod] = useState("");
+  /** Ao confirmar, o botão tocado some: o aviso recebe o foco. */
+  const [wasRetry, setWasRetry] = useState(false);
   const [isDone, setIsDone] = useState(false);
   const [chosen, setChosen] = useState("");
   const [bikeMissing, setBikeMissing] = useState(false);
 
   // Sem moto marcada de início: a placa errada passaria despercebida. A escolhida pode ter sido
   // reservada enquanto isso; aí a pessoa escolhe de novo.
+  const periodKey = `${period.startDate}${period.endDate}`;
+  const currentOutcome = sentPeriod === periodKey ? outcome : null;
   const days = models ? countDays(period) : 0;
   const model = models?.find(({ bikes }) => bikes.some(({ id }) => id === chosen));
   const quote = model && quoteRental(model.rates, days);
@@ -55,6 +61,8 @@ export function CounterForm({ period, models }: Props) {
   const plate = model?.bikes.find(({ id }) => id === chosen)?.plate;
 
   async function send(data: CreateCounterBooking) {
+    setSentPeriod(periodKey);
+    setWasRetry(unconfirmed !== null);
     const write = () => createCounterBooking(data);
     // Recarregar tiraria da lista a moto que talvez já seja desta locação.
     const result = await save(write, text.saved, text.failed, { refreshOnFailure: false });
@@ -103,7 +111,7 @@ export function CounterForm({ period, models }: Props) {
   if (models.length === 0 && !isDone) {
     return (
       <div>
-        <OutcomeMessage outcome={outcome} />
+        <OutcomeMessage outcome={currentOutcome} takeFocus={wasRetry} />
         <Empty {...text.empty} />
       </div>
     );
@@ -190,7 +198,7 @@ export function CounterForm({ period, models }: Props) {
               }
             />
           </div>
-          <OutcomeMessage outcome={outcome} />
+          <OutcomeMessage outcome={currentOutcome} takeFocus={wasRetry} />
           <Button
             type="submit"
             block

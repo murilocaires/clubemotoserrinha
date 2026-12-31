@@ -103,6 +103,31 @@ test("resposta perdida no balcão: confirmar repete o mesmo registro, sem duplic
   expect(await db.booking.count({ where: { modelId: model.id } })).toBe(1);
 });
 
+test("no balcão, a recusa na confirmação recebe o foco e some ao trocar as datas", async ({
+  page,
+  admin,
+  createModel,
+}) => {
+  const { model, occupy } = await createModel({ units: 2 });
+  await signIn(page, admin);
+  await page.goto(`/admin/pedidos/novo?retirada=${day(0)}&devolucao=${day(3)}`);
+  const screen = panel(page);
+  await page.getByLabel("Nome").fill("Pessoa de Teste");
+  await page.getByLabel("WhatsApp").fill(newPhone());
+  await page.getByRole("radio", { name: `E2E${model.name.split(" ").at(-1)}0` }).check();
+  await page.route("**/api/admin/bookings", (route) => route.abort());
+  await screen.button("Registrar locação").click();
+  await expect(screen.button("Confirmar registro")).toBeVisible();
+  await page.unroute("**/api/admin/bookings");
+  await occupy(day(0), day(3), 0);
+  await screen.button("Confirmar registro").click();
+  await expect(page.locator("[aria-live]:focus")).toContainText("não está mais livre");
+  await page.getByLabel("Devolução").fill(day(4));
+  await screen.button("Ver motos livres").click();
+  await expect(page.getByText("Total para 4 dias")).toBeVisible();
+  await expect(page.getByText("não está mais livre")).toHaveCount(0);
+});
+
 test("dá acesso a um atendente, que só vê o que é dele, e depois tira", async ({
   page,
   browser,
