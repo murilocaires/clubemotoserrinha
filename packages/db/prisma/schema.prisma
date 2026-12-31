@@ -11,16 +11,18 @@ datasource db {
 
 /// O que aparece no catálogo. As unidades físicas ficam em Bike (RP-03).
 model BikeModel {
-  id           String   @id @default(uuid(7)) @db.Uuid
-  slug         String   @unique
+  id           String    @id @default(uuid(7)) @db.Uuid
+  slug         String    @unique
   name         String
   dailyCents   Int
-  weeklyCents  Int
-  monthlyCents Int
-  isActive     Boolean  @default(true)
-  createdAt    DateTime @default(now()) @db.Timestamptz
-  updatedAt    DateTime @updatedAt @db.Timestamptz
+  /// Nulo: a moto não tem esse pacote (RP-02).
+  weeklyCents  Int?
+  monthlyCents Int?
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now()) @db.Timestamptz
+  updatedAt    DateTime  @updatedAt @db.Timestamptz
   bikes        Bike[]
+  bookings     Booking[]
 }
 
 enum BikeStatus {
@@ -37,6 +39,57 @@ model Bike {
   status    BikeStatus @default(AVAILABLE)
   createdAt DateTime   @default(now()) @db.Timestamptz
   updatedAt DateTime   @updatedAt @db.Timestamptz
+  bookings  Booking[]
+
+  @@unique([id, modelId])
+  @@index([modelId])
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  ACTIVE
+  COMPLETED
+  DECLINED
+  CANCELLED
+}
+
+/// Pedido e reserva. A migração acrescenta à mão os CHECKs e a exclusão que impede dupla locação.
+model Booking {
+  id             String        @id @default(uuid(7)) @db.Uuid
+  code           String        @unique
+  idempotencyKey String        @unique @db.Uuid
+  status         BookingStatus @default(PENDING)
+
+  modelId String    @db.Uuid
+  model   BikeModel @relation(fields: [modelId], references: [id], onDelete: Restrict)
+  /// Escolhida na confirmação (RP-05). A chave composta garante que é do modelo pedido.
+  bikeId  String?   @db.Uuid
+  bike    Bike?     @relation(fields: [bikeId, modelId], references: [id, modelId], onDelete: Restrict, onUpdate: Restrict)
+
+  /// Período [startDate, endDate) (RP-01).
+  startDate DateTime @db.Date
+  endDate   DateTime @db.Date
+
+  /// Apagados quando o pedido não vira locação (RP-14).
+  customerName  String?
+  customerPhone String?
+
+  /// Cópia do preço no momento do pedido (RP-12).
+  dailyCents   Int
+  weeklyCents  Int?
+  monthlyCents Int?
+  dailies      Int
+  weeks        Int
+  months       Int
+  totalCents   Int
+
+  /// Só para limitar abuso; apagado depois de 24 h.
+  ipHash    String?
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
 
   @@index([modelId])
+  @@index([customerPhone, createdAt])
+  @@index([ipHash, createdAt])
 }

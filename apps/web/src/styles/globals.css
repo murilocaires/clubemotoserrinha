@@ -9,10 +9,23 @@
   --color-text: #1b3028;
   --color-text-muted: #55605a;
   --color-text-on-strong: #ffffff;
+  --color-text-on-strong-muted: #c5d5cd;
   --color-action: #d7f979;
   --color-action-text: #183f35;
   --color-border: #d5dcd5;
+  /* Contorno de campo e botão: 3:1 ou mais sobre branco. */
+  --color-border-control: #738078;
+  --color-border-on-strong: #42675b;
   --color-danger: #b84031;
+  --color-danger-soft: #fcefec;
+  --color-warning: #8a5300;
+  --color-warning-soft: #fdf4dc;
+  --color-success: #1f6b45;
+  --color-success-soft: #e8f4ec;
+
+  --radius-*: initial;
+  --radius-control: 0.5rem;
+  --radius-panel: 1rem;
 }
 
 @layer base {
@@ -22,5 +35,14 @@
 
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-text;
+  }
+
+  /* No iPhone o campo de data centraliza o valor e encolhe quando está vazio. */
+  input[type="date"] {
+    @apply appearance-none;
+  }
+
+  ::-webkit-date-and-time-value {
+    @apply min-h-6 text-left;
   }
 }

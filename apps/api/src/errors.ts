@@ -1,4 +1,4 @@
-import type { ApiError, ErrorCode } from "@clube/contracts";
+import type { ApiError, ErrorCode, RateCard } from "@clube/contracts";
 import type { FastifyError, FastifyReply, FastifyRequest } from "fastify";
 import { hasZodFastifySchemaValidationErrors } from "fastify-type-provider-zod";
 
@@ -10,14 +10,22 @@ const CODE_BY_STATUS: Partial<Record<number, ErrorCode>> = {
   429: "RATE_LIMITED",
 };
 
+interface ErrorDetails {
+  fields?: Record<string, string>;
+  rates?: RateCard;
+  retryAfterSeconds?: number;
+}
+
 export class HttpError extends Error {
   readonly statusCode: number;
   readonly code: ErrorCode;
+  readonly details: ErrorDetails;
 
-  constructor(statusCode: number, code: ErrorCode, message: string) {
+  constructor(statusCode: number, code: ErrorCode, message: string, details: ErrorDetails = {}) {
     super(message);
     this.statusCode = statusCode;
     this.code = code;
+    this.details = details;
   }
 }
 
@@ -26,11 +34,13 @@ export function handleError(
   request: FastifyRequest,
   reply: FastifyReply,
 ) {
-  const send = (status: number, body: Omit<ApiError, "requestId">) =>
+  const send = (status: number, body: Omit<ApiError, "requestId"> & Pick<ErrorDetails, "rates">) =>
     reply.status(status).send({ ...body, requestId: request.id } satisfies ApiError);
 
   if (error instanceof HttpError) {
-    return send(error.statusCode, { code: error.code, message: error.message });
+    const { retryAfterSeconds, ...details } = error.details;
+    if (retryAfterSeconds !== undefined) reply.header("retry-after", retryAfterSeconds);
+    return send(error.statusCode, { code: error.code, message: error.message, ...details });
   }
   if (hasZodFastifySchemaValidationErrors(error)) {
     const fields = Object.fromEntries(

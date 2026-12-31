@@ -6,7 +6,7 @@ if (process.env.NODE_ENV === "production" || !["localhost", "127.0.0.1"].include
   throw new Error("O seed tem dados fictícios e só roda em banco local.");
 }
 
-// Motos, placas e preços fictícios. Os reais dependem do dono (PA-02 e PA-03).
+// Motos, placas e preços fictícios. Os reais são cadastrados no painel (RN-05).
 const models = [
   {
     slug: "exemplo-110",
@@ -28,6 +28,14 @@ const models = [
     dailyCents: 8000,
     weeklyCents: 48000,
     monthlyCents: 170000,
+  },
+  {
+    // Só diária: semana e mês são opcionais (RP-02).
+    slug: "exemplo-125",
+    name: "Moto Exemplo 125",
+    dailyCents: 6500,
+    weeklyCents: null,
+    monthlyCents: null,
   },
 ];
 

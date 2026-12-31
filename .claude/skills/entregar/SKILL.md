@@ -39,7 +39,7 @@ Em paralelo, no mesmo turno, sem contar a eles sua opinião:
 Confirme cada achado bloqueante e mande ao dono da área, de preferência continuando o mesmo agente. Repita só a revisão afetada. Após **duas rodadas** sem resolver, pare de insistir: reveja a abordagem com o `arquiteto` ou leve o impasse à pessoa.
 
 ## 6. Fechar
-Rode a skill `verificar`, preencha "Evidências" na spec, atualize `docs/estado.md` e o roadmap, e faça commit em português no formato `tipo(área): resumo`, em um ramo próprio. Push e pull request só se a pessoa pediu.
+Rode a skill `verificar`, preencha "Evidências" na spec, atualize `docs/estado.md` e o roadmap, e faça commit em português no formato `tipo(área): resumo`, em um ramo próprio. Depois, sem perguntar: push, pull request, CI verde e merge na `main`. CI vermelho se corrige; não se contorna.
 
 ## Como passar a tarefa
 O agente não vê esta conversa. Todo pedido leva:

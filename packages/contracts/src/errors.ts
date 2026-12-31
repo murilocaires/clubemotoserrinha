@@ -6,6 +6,9 @@ export const errorCodeSchema = z.enum([
   "FORBIDDEN",
   "NOT_FOUND",
   "CONFLICT",
+  "BIKE_UNAVAILABLE",
+  "PRICE_CHANGED",
+  "IDEMPOTENCY_KEY_REUSED",
   "RATE_LIMITED",
   "INTERNAL",
 ]);

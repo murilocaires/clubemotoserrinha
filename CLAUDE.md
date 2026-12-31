@@ -48,6 +48,10 @@ A api roda TypeScript direto no Node, sem compilar: importe com extensão `.ts` 
 6. Segredos só em variável de ambiente; `.env.example` lista nomes, sem valores.
 7. Cada tela funciona a partir de 360px, com teclado, e trata carregando, vazio, erro e sucesso.
 
+## Autorização permanente do dono (31/12/2026)
+
+Commit, push de ramo, pull request, correções, revisões e merge na `main` são feitos sem perguntar. O merge exige CI verde e revisão sem achado bloqueante. Nunca push direto na `main`.
+
 ## O que exige decisão humana
 
 Deploy em produção, migração que apaga dados, contratação de serviço pago, credenciais reais, texto jurídico final, mudança em regra Decidida e publicação de preço ou condição comercial não confirmada. No restante, decida, registre e siga.

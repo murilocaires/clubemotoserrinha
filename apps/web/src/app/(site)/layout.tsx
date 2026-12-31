@@ -16,7 +16,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
           <span className="text-sm">{home.city}</span>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10">{children}</main>
+      <main className="flex-1">{children}</main>
     </>
   );
 }

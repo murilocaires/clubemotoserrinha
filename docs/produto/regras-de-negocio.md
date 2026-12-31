@@ -13,12 +13,14 @@ O site de referência (`docs/referencia/analise.md`) é só uma ideia base. Cál
 | RN-02 | Tudo é responsivo, inclusive as áreas do cliente e do administrador. |
 | RN-03 | A versão final deve ser mais concisa e coesa que a referência, não uma cópia. |
 | RN-04 | Hospedagem na Hostinger. |
+| RN-05 | As motos e os preços reais são cadastrados pelo cliente final no painel. O sistema nasce só com exemplos. |
+| RN-06 | Cada moto tem valor padrão de dia, semana e mês, e o total do período é calculado a partir deles. |
 
 ## Propostas
 | Id | Proposta | Motivo |
 |---|---|---|
 | RP-01 | Período em dias corridos, com o dia de devolução livre para nova retirada: `[retirada, devolução)`. | Evita dia perdido entre locações |
-| RP-02 | Preços por diária, semana e mês; cobra-se sempre a combinação mais barata que cubra o período. | Alugar por menos tempo nunca pode custar mais. A referência tem esse defeito |
+| RP-02 | O cálculo da RN-06 usa a combinação mais barata que cubra o período. Diária é obrigatória; semana e mês são opcionais e, se faltarem, não entram na conta. | Alugar por menos tempo nunca pode custar mais. A referência tem esse defeito |
 | RP-03 | Modelo (catálogo, preço, fotos) separado de unidade (placa, situação). | Uma locadora tem várias motos iguais |
 | RP-04 | Visitante solicita com nome e WhatsApp, sem criar conta. | Menos atrito para quem aluga |
 | RP-05 | Solicitação não bloqueia a moto; a confirmação da equipe bloqueia, com checagem no banco. | Impede dupla locação |
@@ -26,12 +28,18 @@ O site de referência (`docs/referencia/analise.md`) é só uma ideia base. Cál
 | RP-07 | Área do cliente, primeira versão: acompanhar reserva atual, ver histórico e editar seus dados. | Menor conjunto útil |
 | RP-08 | Painel, primeira versão: solicitações, agenda, frota e clientes, abrindo no que precisa de ação hoje. | É o trabalho diário da equipe |
 | RP-09 | Pagamento online, caução e contrato digital ficam para depois. | Reduz risco da primeira versão |
+| RP-10 | Pedido pelo site: de 1 a 90 dias, com retirada de hoje até 60 dias à frente, em `America/Bahia`. | Atende urgência e uso mensal; acima disso preço e frota mudam e convém conversar |
+| RP-11 | O modelo está disponível se ao menos uma mesma unidade está livre em todo o período. Reserva confirmada ou em andamento ocupa a unidade; em manutenção ou inativa, ela não conta para data nenhuma. | Evita prometer troca de moto no meio da locação ou moto sem previsão de volta |
+| RP-12 | O pedido guarda o total e a composição vistos no envio. Se o preço mudou desde a simulação, a pessoa aceita o novo antes de registrar. | Ninguém é surpreendido no valor; mudança de tabela não altera pedido feito |
+| RP-13 | Repetir o mesmo envio devolve o mesmo pedido. Limites em 24 h: 5 pedidos por WhatsApp e 60 por IP. | Internet ruim gera toque repetido. O limite por IP é folgado porque operadoras móveis dividem um IP entre muitos clientes |
+| RP-14 | Nome e WhatsApp do pedido servem só para a equipe responder a ele, sem divulgação. Se não virar locação, são apagados 90 dias após a data de retirada pedida. O site avisa a finalidade e o prazo, sem caixa de aceite. | Necessidade e finalidade (LGPD). O contato responde a um pedido da própria pessoa; base legal e texto final dependem do dono |
+| RP-15 | O código do pedido é aleatório e serve de referência na conversa com a equipe; não abre consulta pública. | Código pode ser repassado ou adivinhado; não deve expor dado |
 
 ## Perguntas ao dono
 | Id | Pergunta |
 |---|---|
 | PA-01 | O que o cliente precisa resolver sozinho na área dele? |
-| PA-02 | Preços reais e forma de cobrança (RP-02 serve?) |
-| PA-03 | Quantas motos, quais modelos, há mais de uma por modelo? |
 | PA-04 | Pagamento online, caução ou contrato digital entram na primeira versão? |
 | PA-05 | Endereço, horários, WhatsApp, documentos exigidos, idade mínima, seguro. Nunca publicar valor inventado |
+| PA-06 | Aceita locação de 1 dia e retirada no mesmo dia? Os limites de 90 dias e 60 dias de antecedência servem? (RP-10) |
+| PA-07 | Guardar o contato de quem não alugou por 90 dias serve? Quem aprova o texto de privacidade? (RP-14) |
