@@ -10,6 +10,7 @@ import {
   type ResetPassword,
   type saveBikeModelSchema,
   type UpdateAccount,
+  type UpdateContact,
 } from "@clube/contracts";
 import type { z } from "zod";
 import { panel } from "@/content/panel";
@@ -57,6 +58,10 @@ export const claimBooking = (idempotencyKey: string) =>
 export const cancelMyBooking = (id: string) => send("POST", `/api/account/bookings/${id}/cancel`);
 export const createPasswordLink = (target: CreatePasswordLink) =>
   send("POST", "/api/admin/password-link", target);
+export const updateContact = (bookingId: string, contact: UpdateContact) =>
+  send("PUT", `/api/admin/bookings/${bookingId}/contact`, contact);
+export const eraseContact = (bookingId: string) =>
+  send("DELETE", `/api/admin/bookings/${bookingId}/contact`);
 export const signOut = () => send("POST", "/api/auth/logout");
 export const changePassword = (passwords: ChangePassword) =>
   send("POST", "/api/auth/password", passwords);

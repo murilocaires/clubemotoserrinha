@@ -1,4 +1,10 @@
-import { AGENDA_DAYS, addDays, agendaDateSchema, todayInBahia } from "@clube/contracts";
+import {
+  AGENDA_DAYS,
+  AGENDA_PAGE_SIZE,
+  addDays,
+  agendaDateSchema,
+  todayInBahia,
+} from "@clube/contracts";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AgendaTable } from "@/components/admin/agenda-table";
@@ -10,7 +16,6 @@ import { panel } from "@/content/panel";
 import { getAgenda } from "@/lib/admin-api";
 
 const text = panel.agenda;
-const PAGE_SIZE = 50;
 export const metadata: Metadata = { title: text.title };
 
 export default async function AgendaPage({ searchParams }: PageProps<"/admin/agenda">) {
@@ -22,7 +27,9 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin/age
   const urlFor = (start: string, target = 1) =>
     `/admin/agenda?inicio=${start}${target > 1 ? `&pagina=${target}` : ""}`;
 
-  const pages = countPages({ page, total, size: PAGE_SIZE }, (target) => urlFor(startDate, target));
+  const pages = countPages({ page, total, size: AGENDA_PAGE_SIZE }, (target) =>
+    urlFor(startDate, target),
+  );
 
   return (
     <>

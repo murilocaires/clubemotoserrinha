@@ -6,11 +6,12 @@ const moment = new Intl.DateTimeFormat("pt-BR", {
   timeZone: "America/Bahia",
   day: "2-digit",
   month: "2-digit",
+  year: "numeric",
   hour: "2-digit",
   minute: "2-digit",
 });
 
-/** Instante em hora de Serrinha: "10/03, 22:30". */
+/** Instante em hora de Serrinha: "10/03/2027, 22:30". */
 export const formatMoment = (instant: string): string => moment.format(new Date(instant));
 
 const longDate = new Intl.DateTimeFormat("pt-BR", {

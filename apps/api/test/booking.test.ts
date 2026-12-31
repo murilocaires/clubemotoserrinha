@@ -9,7 +9,7 @@ import {
 } from "@clube/contracts";
 import { createDatabase } from "@clube/db";
 import { afterAll, describe, expect, test } from "vitest";
-import { deleteExpiredPersonalData } from "../src/modules/bookings/cleanup.ts";
+import { deleteExpiredPersonalData } from "../src/cleanup.ts";
 import { TEST_DATABASE_URL } from "./database.ts";
 import {
   bookingInput,
@@ -469,4 +469,26 @@ test("o log não guarda nome, telefone nem IP, nem quando o banco recusa o regis
   for (const databaseCode of ["23P01", "23514"]) expect(output).toContain(databaseCode);
   expect(output).toContain("P2002");
   expect(output).toContain("P2003");
+});
+
+test("o catálogo com datas diz quais motos estão livres, de uma vez", async () => {
+  const [free, busy] = await Promise.all([createModel(db), createModel(db)]);
+  await db.booking.create({
+    data: { ...bookingRow(busy.id), bikeId: busy.bikes[0]?.id ?? null, status: "CONFIRMED" },
+  });
+  const read = async (query: string) => {
+    const found = new Map<string, boolean | null>();
+    for (let page = 1; ; page++) {
+      const response = await app.inject(`/bike-models?pageSize=50&page=${page}${query}`);
+      const { items } = response.json();
+      if (items.length === 0) return found;
+      for (const { slug, available } of items) found.set(slug, available);
+    }
+  };
+  const dated = await read("&startDate=2027-03-12&endDate=2027-03-14");
+  expect([dated.get(free.slug), dated.get(busy.slug)]).toEqual([true, false]);
+  expect((await read("")).get(free.slug)).toBeNull();
+  for (const query of ["startDate=2027-03-12", "startDate=2027-03-12&endDate=2027-03-12"]) {
+    expect((await app.inject(`/bike-models?${query}`)).statusCode).toBe(400);
+  }
 });

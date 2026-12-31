@@ -15,6 +15,7 @@ const booking: AdminBooking = {
   customerName: "Ana & Bia Souza",
   customerPhone: "+5575900000000",
   isLate: false,
+  isExpired: false,
   createdAt: "2027-03-10T01:30:00.000Z",
 };
 
@@ -32,5 +33,5 @@ test("sem contato não há conversa", () => {
 
 test("telefone e horário aparecem como a equipe lê, na hora de Serrinha", () => {
   expect(formatPhone("+5575912345678")).toBe("(75) 91234-5678");
-  expect(formatMoment("2027-03-11T01:30:00Z")).toBe("10/03, 22:30");
+  expect(formatMoment("2027-03-11T01:30:00Z")).toBe("10/03/2027, 22:30");
 });

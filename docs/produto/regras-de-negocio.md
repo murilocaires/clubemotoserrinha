@@ -44,8 +44,10 @@ O site de referência (`docs/referencia/analise.md`) é só uma ideia base. Cál
 | RP-23 | A conta mostra só os pedidos feitos com ela, ou ligados a ela por quem acabou de pedir. Ter o mesmo WhatsApp não basta. | O número digitado não prova quem é a pessoa |
 | RP-24 | O cliente cancela sozinho o pedido ainda sem resposta. Depois de confirmado, fala com a equipe. | Libera a equipe sem mexer em moto já separada |
 | RP-25 | Quem esqueceu a senha pede à equipe, que gera pelo pedido ou pelo e-mail da conta e envia ao WhatsApp da conta um link de uso único, válido por 24 horas. Mudar esse WhatsApp exige a senha. | Recupera o acesso sem serviço de e-mail |
-| RP-26 | Nome e WhatsApp de locação concluída são apagados 5 anos depois da devolução. | Prazo do Código de Defesa do Consumidor para reclamar de dano; depois disso não há motivo para guardar |
+| RP-26 | Nome e WhatsApp de locação concluída são apagados 5 anos depois da devolução registrada. | Prazo do Código de Defesa do Consumidor para reclamar de dano; depois disso não há motivo para guardar |
 | RP-27 | O cliente exclui a própria conta, com a senha, se não tiver pedido em aberto. Somem nome, e-mail, WhatsApp e senha da conta e o contato dos pedidos que não viraram locação. | Direito de eliminação (LGPD) sem depender da equipe |
+| RP-28 | A pedido da pessoa, a equipe corrige o contato de um pedido ou o apaga, se ele não virou locação e está encerrado. O histórico registra quem fez, sem o dado. | Direitos da LGPD para quem não tem conta |
+| RP-29 | Pedido sem resposta cujo período passou aparece como "Prazo encerrado", só em "Todos", e não conta como novo. | Pedido velho não pode esconder o que espera resposta |
 
 ## Perguntas ao dono
 | Id | Pergunta |

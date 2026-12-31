@@ -1,21 +1,17 @@
-import { type BikeModel, countDays, quoteRental, type RentalPeriod } from "@clube/contracts";
+import { countDays, type ListedBikeModel, quoteRental, type RentalPeriod } from "@clube/contracts";
 import { BikeCard } from "@/components/ui/bike-card";
 import { catalog } from "@/content/catalog";
-import { checkAvailability } from "@/lib/api";
 import { formatCents } from "@/lib/money";
 
 type BikeGridProps = {
-  bikes: BikeModel[];
+  bikes: ListedBikeModel[];
   period?: RentalPeriod | undefined;
   category?: string | undefined;
 };
 
 /** Com datas, cada cartão já traz o total e se há moto livre. */
-export async function BikeGrid({ bikes, period, category }: BikeGridProps) {
+export function BikeGrid({ bikes, period, category }: BikeGridProps) {
   const days = period ? countDays(period) : 0;
-  const results = period
-    ? await Promise.all(bikes.map((bike) => checkAvailability(bike.slug, period)))
-    : [];
   const query = new URLSearchParams({
     ...(period && { retirada: period.startDate, devolucao: period.endDate }),
     ...(category && { categoria: category }),
@@ -24,14 +20,14 @@ export async function BikeGrid({ bikes, period, category }: BikeGridProps) {
   return (
     <>
       <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {bikes.map((bike, index) => (
+        {bikes.map((bike) => (
           <li key={bike.slug}>
             <BikeCard
               bike={bike}
               href={`/motos/${bike.slug}${query && `?${query}`}`}
               result={
                 period && {
-                  available: results[index] ?? null,
+                  available: bike.available,
                   label: catalog.card.total(days),
                   total: formatCents(quoteRental(bike, days).totalCents),
                 }

@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BookingActions } from "@/components/admin/booking-actions";
 import { BookingList } from "@/components/admin/booking-list";
+import { ContactEditor } from "@/components/admin/contact-editor";
 import { PasswordLink } from "@/components/admin/password-link";
 import { BackLink } from "@/components/common/back-link";
 import { boxClass, PanelBox } from "@/components/common/panel-box";
@@ -66,6 +67,7 @@ export default async function BookingPage({ params }: Props) {
             ) : (
               <p className="mt-2 text-text-muted">{text.contactDeleted}</p>
             )}
+            <ContactEditor booking={booking} />
             {booking.hasAccount && (
               <div className="mt-5 space-y-3 border-panel-border border-t pt-4">
                 <p className="text-text-muted">{panel.passwordLink.hasAccount}</p>
@@ -98,7 +100,7 @@ export default async function BookingPage({ params }: Props) {
             {booking.history.map((entry) => (
               <li key={entry.id} className="py-3.5">
                 <p className="font-medium">
-                  {panel.status[entry.status]}
+                  {text.contactHistory[entry.action] ?? panel.status[entry.status]}
                   {entry.plate && ` · ${entry.plate}`}
                 </p>
                 <p className="mt-0.5 text-text-muted text-xs">

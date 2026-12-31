@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
-import type { AdminBookingDetail, ChangeBooking } from "@clube/contracts";
+import type { AdminBookingDetail, AdminOverview, ChangeBooking } from "@clube/contracts";
 import { createDatabase } from "@clube/db";
 import { afterAll, expect, test } from "vitest";
 import { TEST_DATABASE_URL } from "./database.ts";
-import { bookingRow, createModel, createUser, testApp } from "./support.ts";
+import { bookingRow, createModel, createUser, NOW, testApp } from "./support.ts";
 
 // Hoje é 10/03/2027 em Serrinha.
 const db = createDatabase(TEST_DATABASE_URL);
@@ -35,6 +35,8 @@ test.each([
   ["GET", "/admin/bookings"],
   ["GET", `/admin/bookings/${randomUUID()}`],
   ["POST", `/admin/bookings/${randomUUID()}/status`],
+  ["PUT", `/admin/bookings/${randomUUID()}/contact`],
+  ["DELETE", `/admin/bookings/${randomUUID()}/contact`],
 ] as const)("%s %s exige administrador", async (method, url) => {
   const customer = await createUser(db, "CUSTOMER");
   const payload = method === "POST" ? { action: "decline" } : undefined;
@@ -159,7 +161,6 @@ test("moto não devolvida no prazo aparece atrasada, não é oferecida e não é
     startDate: day("2027-03-04"),
     endDate: day("2027-03-09"),
   });
-  const next = await book({ status: "CONFIRMED", bikeId });
   const waiting = await book();
   expect((await get(`/admin/bookings/${late.id}`)).json()).toMatchObject({ isLate: true });
   expect((await get(`/admin/bookings/${waiting.id}`)).json()).toMatchObject({ freeBikes: [] });
@@ -168,6 +169,8 @@ test("moto não devolvida no prazo aparece atrasada, não é oferecida e não é
     `/bike-models/${model.slug}/availability?startDate=2027-03-10&endDate=2027-03-12`,
   );
   expect(availability.json()).toEqual({ available: false });
+  // Sozinha, a atrasada já ocupa a moto: a outra reserva só entra depois desta conferência.
+  const next = await book({ status: "CONFIRMED", bikeId });
 
   const blocked = await change(next.id, { action: "pickUp" });
   expect(blocked.statusCode).toBe(409);
@@ -252,4 +255,78 @@ test("a entrega espera a troca de moto em curso e sai com a moto nova", async ()
   });
   expect((await pickUp)?.statusCode).toBe(200);
   expect(await db.booking.findUnique({ where: { id } })).toMatchObject({ bikeId: second });
+});
+
+const contact = (id: string, payload?: object) =>
+  app.inject({
+    method: payload ? "PUT" : "DELETE",
+    url: `/admin/bookings/${id}/contact`,
+    headers: { cookie: admin.cookie },
+    ...(payload && { payload }),
+  });
+
+test("apaga o contato a pedido só de pedido encerrado que não virou locação", async () => {
+  const { bikeId, book } = await setup();
+  const past = { startDate: day("2027-03-05"), endDate: day("2027-03-10") };
+  const allowed = [
+    await book({ status: "DECLINED" }),
+    await book({ status: "CANCELLED" }),
+    await book(past),
+  ];
+  for (const { id, customerPhone } of allowed) {
+    expect((await get(`/admin/bookings/${id}`)).json().canEraseContact).toBe(true);
+    const erased = await contact(id);
+    expect(erased.json()).toMatchObject({
+      customerName: null,
+      customerPhone: null,
+      canEraseContact: false,
+      history: [{ action: "contactErase" }],
+    });
+    const logs = await db.auditLog.findMany({ where: { entityId: id } });
+    expect(JSON.stringify(logs)).not.toContain(customerPhone);
+    expect((await contact(id)).statusCode).toBe(409);
+  }
+  const kept = [
+    await book(),
+    await book({ status: "CONFIRMED", bikeId }),
+    await book({ ...past, status: "COMPLETED", bikeId }),
+  ];
+  for (const { id, customerPhone } of kept) {
+    expect((await get(`/admin/bookings/${id}`)).json().canEraseContact).toBe(false);
+    expect((await contact(id)).statusCode).toBe(409);
+    expect(await db.booking.findUnique({ where: { id } })).toMatchObject({ customerPhone });
+  }
+});
+
+test("corrige o contato e registra sem guardar o dado no histórico", async () => {
+  const { book } = await setup();
+  const { id } = await book();
+  const fixed = await contact(id, { name: "Nome Certo", phone: "(75) 90000-4321" });
+  expect(fixed.json()).toMatchObject({
+    customerName: "Nome Certo",
+    customerPhone: "+5575900004321",
+  });
+  expect((await contact(id, { name: "", phone: "1" })).statusCode).toBe(400);
+  const [log] = await db.auditLog.findMany({ where: { entityId: id } });
+  expect(log).toMatchObject({ action: "contactUpdate", userId: admin.id });
+  expect(JSON.stringify(log)).not.toMatch(/Certo|4321/);
+});
+
+test("pedido vencido sem resposta não conta como novo nem ocupa a fila", async () => {
+  const { book } = await setup();
+  const period = { startDate: day("2027-03-05"), endDate: day("2027-03-10") };
+  const expired = await book({ ...period, createdAt: new Date("1999-01-01") });
+  // É o mais antigo de todos: se contasse, seria o primeiro do resumo.
+  const overview: AdminOverview = (await get("/admin/overview")).json();
+  expect(overview.pending.map(({ id }) => id)).not.toContain(expired.id);
+  expect((await get(`/admin/bookings/${expired.id}`)).json()).toMatchObject({ isExpired: true });
+  const { items } = (await get("/admin/bookings?status=PENDING")).json();
+  expect(items.map(({ id }: { id: string }) => id)).not.toContain(expired.id);
+});
+
+test("a devolução registrada guarda o momento real", async () => {
+  const { bikeId, book } = await setup();
+  const { id } = await book({ status: "ACTIVE", bikeId });
+  await change(id, { action: "return" });
+  expect((await db.booking.findUnique({ where: { id } }))?.returnedAt).toEqual(NOW);
 });

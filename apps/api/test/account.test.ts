@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 import type { MyBooking } from "@clube/contracts";
 import { createDatabase } from "@clube/db";
 import { afterAll, expect, test } from "vitest";
-import { deleteExpiredPersonalData } from "../src/modules/bookings/cleanup.ts";
+import { deleteExpiredPersonalData } from "../src/cleanup.ts";
+import { MAX_ATTEMPTS } from "../src/modules/auth/service.ts";
 import { TEST_DATABASE_URL } from "./database.ts";
 import {
   bookingInput,
@@ -329,10 +330,14 @@ test("o contato da locação concluída é apagado depois de 5 anos", async () =
   // Datas antigas para não mexer nos dados dos outros testes.
   const old = await completed("2010-03-09");
   const recent = await completed("2010-03-11");
+  // Devolvida com um ano de atraso: o prazo conta da devolução de verdade.
+  const late = await completed("2010-03-05");
+  await db.booking.update({ where: { id: late.id }, data: { returnedAt: day("2011-03-05") } });
   await deleteExpiredPersonalData(db, new Date("2015-03-10T12:00:00Z"));
   const phoneOf = async (id: string) =>
     (await db.booking.findUniqueOrThrow({ where: { id } })).customerPhone;
   expect(await phoneOf(old.id)).toBeNull();
+  expect(await phoneOf(late.id)).toBe(late.customerPhone);
   expect(await phoneOf(recent.id)).toBe(recent.customerPhone);
 });
 
@@ -415,4 +420,41 @@ test("reserva confirmada e nunca retirada também perde o contato em 90 dias", a
   };
   expect(await contactAt("2011-04-01")).toBe(booking.customerPhone);
   expect(await contactAt("2011-04-02")).toBeNull();
+});
+
+test("cadastro e conferências de senha têm limite de tentativas", async () => {
+  const customer = await createCustomer();
+  const repeat = async (method: "POST" | "PUT", url: string, payload: () => object) => {
+    const ip = randomIp();
+    const send = () =>
+      app.inject({
+        method,
+        url,
+        headers: { cookie: customer.cookie, "x-forwarded-for": ip },
+        payload: payload(),
+      });
+    const responses = await Promise.all(Array.from({ length: MAX_ATTEMPTS + 2 }, send));
+    return responses.filter(({ statusCode }) => statusCode === 429).length;
+  };
+  const { email, name } = customer;
+  expect(await repeat("POST", "/auth/register", () => ({ ...newAccount(), email }))).toBe(2);
+  const wrong = { currentPassword: "errada", newPassword: "outra moto 9" };
+  expect(await repeat("POST", "/auth/password", () => wrong)).toBe(2);
+  expect(await repeat("POST", "/account/delete", () => ({ password: "errada" }))).toBe(2);
+  const phone = { name, phone: randomPhone(), password: "errada" };
+  expect(await repeat("PUT", "/account", () => phone)).toBe(2);
+});
+
+test("duas trocas de senha ao mesmo tempo: só uma vale", async () => {
+  const { cookie, email, password } = await createCustomer();
+  const options = ["moto azul 11", "moto preta 22"];
+  const results = await Promise.all(
+    options.map((newPassword) =>
+      post("/auth/password", { currentPassword: password, newPassword }, cookie),
+    ),
+  );
+  const codes = results.map(({ statusCode }) => statusCode);
+  expect([...codes].sort()).toEqual([204, 400]);
+  const valid = options[codes.indexOf(204)];
+  expect((await post("/auth/login", { email, password: valid })).statusCode).toBe(200);
 });

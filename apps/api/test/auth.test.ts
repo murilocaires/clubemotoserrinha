@@ -1,7 +1,9 @@
+import { randomUUID } from "node:crypto";
 import { createDatabase } from "@clube/db";
 import { afterAll, expect, test } from "vitest";
+import { deleteExpiredPersonalData } from "../src/cleanup.ts";
 import { MAX_ATTEMPTS, MAX_ATTEMPTS_PER_IP } from "../src/modules/auth/service.ts";
-import { deleteExpiredPersonalData } from "../src/modules/bookings/cleanup.ts";
+import { disableStaff, saveStaff } from "../src/modules/auth/staff.ts";
 import { TEST_DATABASE_URL } from "./database.ts";
 import { createUser, NOW, PASSWORD, randomIp, testApp } from "./support.ts";
 
@@ -126,4 +128,36 @@ test("login que estava em curso não sobrevive à redefinição da senha", async
   });
   expect((await pending)?.statusCode).toBe(401);
   expect(await db.session.count({ where: { userId: id } })).toBe(0);
+});
+
+test("entrar zera as tentativas erradas daquele e-mail", async () => {
+  const { email } = await createUser(db);
+  const ip = randomIp();
+  for (let round = 0; round < 2; round++) {
+    for (let i = 1; i < MAX_ATTEMPTS; i++) await login(email, "errada", ip);
+    expect((await login(email, PASSWORD, ip)).statusCode).toBe(200);
+  }
+});
+
+test("comando da equipe cria, redefine e retira o acesso, com registro", async () => {
+  const email = `${randomUUID()}@example.com`;
+  const person = { email, name: "Pessoa da equipe", password: PASSWORD };
+  expect(await saveStaff(db, person)).toBe("created");
+  const entered = await login(email, PASSWORD);
+  const cookie = cookieOf(entered).split(";")[0];
+  expect((await me(cookie)).statusCode).toBe(200);
+  expect(await disableStaff(db, email)).toBe(true);
+  expect((await me(cookie)).statusCode).toBe(401);
+  expect((await login(email, PASSWORD)).statusCode).toBe(401);
+  expect(await disableStaff(db, email)).toBe(false);
+  expect(await saveStaff(db, person)).toBe("reset");
+  expect((await login(email, PASSWORD)).statusCode).toBe(200);
+  const customer = await createUser(db, "CUSTOMER");
+  expect(await saveStaff(db, { ...person, email: customer.email })).toBeNull();
+  expect(await disableStaff(db, customer.email)).toBe(false);
+  const logs = await db.auditLog.findMany({
+    where: { user: { email } },
+    orderBy: { createdAt: "asc" },
+  });
+  expect(logs.map(({ action }) => action)).toEqual(["staffSave", "staffDisable", "staffSave"]);
 });

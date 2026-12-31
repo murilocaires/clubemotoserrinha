@@ -158,6 +158,8 @@ model Booking {
   /// Período [startDate, endDate) (RP-01).
   startDate DateTime @db.Date
   endDate   DateTime @db.Date
+  /// Devolução de verdade: dela conta o prazo de guarda do contato (RP-26).
+  returnedAt DateTime? @db.Timestamptz
 
   /// Conta que acompanha o pedido (RP-23). Nulo: feito sem conta.
   customerId String? @db.Uuid

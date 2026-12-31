@@ -27,7 +27,7 @@ export default async function CatalogPage({ searchParams }: PageProps<"/motos">)
   const errors = hasSearch ? dateErrors(chosen, today) : {};
   const period = hasSearch && !errors.startDate && !errors.endDate ? chosen : undefined;
 
-  const { items } = await listBikeModels();
+  const items = await listBikeModels(period);
   const categories = [...new Set(items.flatMap((bike) => bike.category ?? []))];
   const category = categories.find((name) => name === params.get("categoria"));
   const bikes = category ? items.filter((bike) => bike.category === category) : items;

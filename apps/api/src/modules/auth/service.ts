@@ -8,8 +8,7 @@ import {
   type ResetPassword,
 } from "@clube/contracts";
 import { type Database, isUniqueViolation } from "@clube/db";
-import { unauthenticated } from "../../access.ts";
-import { HttpError } from "../../errors.ts";
+import { HttpError, unauthenticated } from "../../errors.ts";
 import { hashIp, hashValue } from "../bookings/ip.ts";
 import { hashPassword, verifyPassword } from "./password.ts";
 import {

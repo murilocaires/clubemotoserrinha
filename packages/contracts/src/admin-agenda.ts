@@ -3,6 +3,8 @@ import { bikeStatusSchema } from "./admin-fleet.ts";
 import { calendarDateSchema } from "./period.ts";
 
 export const AGENDA_DAYS = 14;
+/** Motos por página. */
+export const AGENDA_PAGE_SIZE = 50;
 
 /** Datas fora disso só chegam por engano no endereço. */
 export const agendaDateSchema = calendarDateSchema.refine(

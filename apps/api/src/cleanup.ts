@@ -1,8 +1,8 @@
 import { addDays, todayInBahia } from "@clube/contracts";
 import type { Database } from "@clube/db";
 import type { FastifyBaseLogger } from "fastify";
-import { toDatabaseDate } from "../../dates.ts";
-import { LIMIT_WINDOW_MS } from "./limits.ts";
+import { toDatabaseDate } from "./dates.ts";
+import { LIMIT_WINDOW_MS } from "./modules/bookings/limits.ts";
 
 const CONTACT_RETENTION_DAYS = 90;
 /** Locação concluída: prazo para reclamar de dano (RP-26). */
@@ -29,7 +29,12 @@ export async function deleteExpiredPersonalData(db: Database, now: Date): Promis
   const rentalLimit = toDatabaseDate(todayInBahia(now));
   rentalLimit.setUTCFullYear(rentalLimit.getUTCFullYear() - RENTAL_RETENTION_YEARS);
   await db.booking.updateMany({
-    where: { status: "COMPLETED", endDate: { lt: rentalLimit }, ...hasContact },
+    where: {
+      status: "COMPLETED",
+      // Sem a data real, vale a combinada: devolução registrada antes de ela ser guardada.
+      OR: [{ returnedAt: { lt: rentalLimit } }, { returnedAt: null, endDate: { lt: rentalLimit } }],
+      ...hasContact,
+    },
     data: { customerName: null, customerPhone: null },
   });
   await db.booking.updateMany({

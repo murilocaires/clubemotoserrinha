@@ -18,7 +18,8 @@
     "test:e2e": "pnpm --filter @clube/e2e test:e2e",
     "db:migrate": "pnpm --filter @clube/db migrate && pnpm --filter @clube/db generate",
     "db:seed": "pnpm --filter @clube/db seed",
-    "admin:create": "pnpm --filter @clube/api admin:create"
+    "admin:create": "pnpm --filter @clube/api admin:create",
+    "admin:disable": "pnpm --filter @clube/api admin:disable"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",

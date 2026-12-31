@@ -1,7 +1,7 @@
 import "server-only";
 import {
-  availabilitySchema,
   bikeModelSchema,
+  type ListedBikeModel,
   listBikeModelsSchema,
   type RentalPeriod,
   slugSchema,
@@ -17,8 +17,19 @@ async function readJson(response: Response): Promise<unknown> {
   return response.json();
 }
 
-export const listBikeModels = async () =>
-  listBikeModelsSchema.parse(await readJson(await request("/bike-models?pageSize=50")));
+/** O catálogo inteiro, com a situação de cada moto quando há datas. */
+export async function listBikeModels(period?: RentalPeriod): Promise<ListedBikeModel[]> {
+  const items: ListedBikeModel[] = [];
+  for (let page = 1; ; page++) {
+    const query = new URLSearchParams({ pageSize: "50", page: String(page), ...period });
+    const response = await request(`/bike-models?${query}`);
+    // O dia virou entre a conferência das datas e a consulta: mostra o catálogo sem elas.
+    if (period && response.status === 400) return listBikeModels();
+    const result = listBikeModelsSchema.parse(await readJson(response));
+    items.push(...result.items);
+    if (result.items.length === 0 || items.length >= result.total) return items;
+  }
+}
 
 /** `null` quando a moto não existe ou está inativa. Metadados e página dividem a mesma busca. */
 export const getBikeModel = cache(async (slug: string) => {
@@ -27,18 +38,3 @@ export const getBikeModel = cache(async (slug: string) => {
   if (response.status === 404) return null;
   return bikeModelSchema.parse(await readJson(response));
 });
-
-/** `null` quando não deu para saber: uma consulta que falha não derruba a lista inteira. */
-export async function checkAvailability(
-  slug: string,
-  period: RentalPeriod,
-): Promise<boolean | null> {
-  try {
-    const response = await request(
-      `/bike-models/${slug}/availability?${new URLSearchParams(period)}`,
-    );
-    return availabilitySchema.parse(await readJson(response)).available;
-  } catch {
-    return null;
-  }
-}

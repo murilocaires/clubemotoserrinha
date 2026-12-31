@@ -1,7 +1,7 @@
 import type { Database } from "@clube/db";
 import type { FastifyRequest } from "fastify";
 import fp from "fastify-plugin";
-import { HttpError } from "./errors.ts";
+import { HttpError, unauthenticated } from "./errors.ts";
 import { type CurrentUser, findSessionUser, readToken } from "./modules/auth/session.ts";
 
 /** `optional`: qualquer pessoa, mas a rota quer saber se há sessão. */
@@ -15,9 +15,6 @@ declare module "fastify" {
     user: CurrentUser | null;
   }
 }
-
-export const unauthenticated = () =>
-  new HttpError(401, "UNAUTHENTICATED", "Entre na sua conta para continuar.");
 
 /** Quem está usando uma rota não pública. */
 export function currentUser(request: FastifyRequest): CurrentUser {
