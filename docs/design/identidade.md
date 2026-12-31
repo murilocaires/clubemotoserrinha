@@ -1,20 +1,19 @@
-# Identidade visual: ponto de partida
+# Identidade visual
 
-**Status:** proposta. O agente designer pode evoluir tudo, mantendo a sensação de "verde escuro com limão, direto e confiável".
+**Status:** decidida pelo dono (RN-03): bem parecida com https://clube-locadora-motos.murilocaires.chatgpt.site, com as fotos de lá. Os valores ficam em `apps/web/src/styles/globals.css`.
 
-| Papel | Valor inicial | Uso |
-|---|---|---|
-| Verde profundo | `#183f35` | Fundos fortes, navegação do painel |
-| Limão | `#d7f979` | Ação principal, sempre com texto escuro (9,8:1). Nunca como texto sobre branco (1,2:1) |
-| Texto | `#1b3028` | 14:1 sobre branco |
-| Texto secundário | `#55605a` | 5,9:1 sobre a superfície suave |
-| Superfície suave | `#f2f4f0` | Seções alternadas |
-| Erro | `#b84031` | 5,5:1 sobre branco |
+- **Cores:** verde profundo em faixas e abertura, limão na ação principal (sempre com texto escuro), verde-oliva em etiquetas, fundo branco e seções alternadas em verde muito claro.
+- **Tipografia:** Arial/Helvetica, títulos fechados (`tracking` negativo), etiqueta em caixa alta acima do título, texto de apoio pequeno e cinza.
+- **Peças:** logo "clube." com ponto colorido, botão com seta diagonal, cartão da moto com foto, categoria, frase e três preços em colunas, cantos de 7, 12 e 16px.
+- **Fotos:** moto recortada sobre fundo claro (`mix-blend-multiply`, exige fundo branco na foto). Moto sem foto usa o desenho `MotorcycleArt`.
+- **Painel (F2):** barra lateral verde profundo, conteúdo sobre fundo claro, números do dia em cartões, tabelas com situação em etiqueta colorida.
 
-- Corpo a partir de 16px; menor texto 12px. Alvos de toque com 44px ou mais.
-- O limão marca uma ação por tela. Se tudo é destaque, nada é.
-- Botão limão leva contorno verde profundo, porque o limão some sobre branco. Campo e botão secundário usam contorno com 4,1:1.
-- Texto em seis tamanhos: `sm`, `base`, `xl`, `2xl`, `3xl`, `5xl`. Raios: `control`, `panel` e círculo.
-- Fonte do sistema por ora: não há arquivo de fonte no repositório.
-- Aviso tem cor de fundo, borda lateral e título em texto; a cor nunca fala sozinha.
-- Enquanto não há foto real, a moto é o desenho próprio `MotorcycleArt`, sobre verde profundo. Sem banco de imagens.
+## Onde nos afastamos do original, de propósito
+| Diferença | Motivo |
+|---|---|
+| Menor texto 12px (lá, 9 a 11px), menos o descritor dentro do logo, e cinzas um pouco mais escuros | Leitura no celular; contraste de 4,5:1 |
+| Contorno de campo mais visível | 3:1, exigido para controles |
+| Nome e WhatsApp no próprio cartão da moto, sem janela por cima | Menos um passo, e o teclado do celular não cobre a janela |
+| Resposta sobre o cálculo reescrita | O preço aqui é a combinação mais barata (RP-02) |
+
+As fotos vieram do site de referência a pedido do dono. **Antes de publicar, confirmar o direito de uso** (foto da abertura e imagens dos fabricantes) ou trocar pelas fotos reais da frota.

@@ -1,17 +1,17 @@
 # 001 Reserva pelo site
 
 **Problema e usuário:** quem precisa de moto para trabalhar quer saber, pelo celular e com internet ruim, se há moto nas datas e quanto custa, e pedir sem criar conta.
-**Fluxo:** a home lista as motos; a página da moto simula, recebe o pedido e, no mesmo lugar, mostra a confirmação. Campos: retirada, devolução, nome e WhatsApp.
+**Fluxo:** a home e o catálogo levam à moto, com ou sem datas; a página da moto simula, recebe o pedido e, no mesmo lugar, mostra a confirmação. Campos: retirada, devolução, nome e WhatsApp.
 **Regras aplicadas:** RN-02, RN-03, RP-01 a RP-05, RP-10 a RP-15.
-**Fora do escopo:** pagamento, login, painel, envio automático de mensagem, consulta ou cancelamento do pedido pelo site, filtro de datas na home, contato, endereço e horário da loja (PA-05).
+**Fora do escopo:** pagamento, login, painel, envio automático de mensagem, consulta ou cancelamento do pedido pelo site, endereço, telefone e horário da loja (PA-05).
 **Dados pessoais:** nome e WhatsApp, só para a equipe responder ao pedido (guarda: RP-14). IP, só para limitar abuso, por até 24 h.
 **Limite da entrega:** sem o painel (F2) a equipe não vê os pedidos; não abrir ao público antes dele.
 
 ## Critérios de aceite
 Exemplos: Moto Exemplo 110 (diária R$ 60,00, semana R$ 350,00, mês R$ 1.200,00), hoje = 10/03/2027.
 
-- [ ] CA-1 **Lista.** Dado que há motos ativas, quando abro a home, então vejo nome e os três preços de cada uma e chego à página dela em um toque. Sem moto ativa, leio que não há motos no momento.
-- [ ] CA-2 **Preço.** Dada retirada em 10/03, quando escolho a devolução, então vejo dias, total e composição:
+- [x] CA-1 **Lista.** Dado que há motos ativas, quando abro o catálogo (`/motos`; a home mostra as três primeiras), então vejo nome e os três preços de cada uma e chego à página dela em um toque. Sem moto ativa, leio que não há motos no momento.
+- [x] CA-2 **Preço.** Dada retirada em 10/03, quando escolho a devolução, então vejo dias, total e composição:
 
   | Devolução | Dias | Composição | Total |
   |---|---|---|---|
@@ -20,19 +20,19 @@ Exemplos: Moto Exemplo 110 (diária R$ 60,00, semana R$ 350,00, mês R$ 1.200,00
   | 18/03 | 8 | 1 semana + 1 diária | R$ 410,00 |
   | 03/04 | 24 | 1 mês | R$ 1.200,00 |
 
-- [ ] CA-3 **Datas.** Dado que são 22h30 de 10/03 em Serrinha, então a retirada vai de 10/03 a 09/05. Retirada em 09/03 ou 10/05, devolução no dia da retirada ou período de 91 dias mostram, junto ao campo, o limite descumprido, e o pedido não é enviado.
-- [ ] CA-4 **Disponibilidade.** Dado um modelo com 2 unidades, quando uma está reservada de 10/03 a 15/03, então ele segue disponível; com as duas reservadas, 12/03 a 16/03 fica indisponível e 15/03 a 18/03, disponível. Indisponível, posso trocar as datas ou ver outras motos, mas não enviar.
-- [ ] CA-5 **Envio.** Dados válidos, quando envio, então vejo código, moto, datas, total, o WhatsApp digitado e o aviso de que a moto só fica reservada após a equipe confirmar. Nenhum prazo de resposta é prometido.
-- [ ] CA-6 **Depois de enviar.** Quando recarrego a página na mesma aba, então ainda vejo código, moto, datas e total, e posso começar outro pedido.
-- [ ] CA-7 **Campos.** Quando envio sem nome ou com WhatsApp que não seja celular com DDD, então o erro aparece no campo e nada digitado se perde. `(75) 90000-0000` e `+55 75 90000-0000` são aceitos.
-- [ ] CA-8 **Mudou antes do envio.** Dado que simulei R$ 300,00, quando envio e a moto ficou indisponível, então nada é registrado, sou avisado e mantenho nome e WhatsApp. Se o total passou a R$ 325,00, vejo o novo valor e só registro se aceitar.
-- [ ] CA-9 **Disputa.** Dada uma única unidade livre, quando duas pessoas pedem as mesmas datas, então ambos os pedidos são registrados, com códigos diferentes (RP-05).
-- [ ] CA-10 **Rede.** Quando uma consulta ou envio falha ou passa de 10 s, então vejo o erro e "Tentar de novo", com os dados preservados; nunca espera sem fim.
-- [ ] CA-11 **Repetição.** Dado que o pedido foi registrado mas a resposta se perdeu, quando toco de novo sem mudar os dados, então recebo o mesmo código e existe um só pedido, mesmo que a moto já esteja indisponível.
-- [ ] CA-12 **Abuso.** Dado um WhatsApp com 5 pedidos em 24 h, quando envio o sexto, então ele não é registrado e leio quando posso tentar de novo, sem ver dado dos anteriores.
-- [ ] CA-13 **Acesso.** Dado um código de pedido, quando um visitante tenta consultá-lo, então não obtém nome, WhatsApp nem qualquer dado do pedido. Moto inexistente ou inativa mostra "Moto não encontrada" e o caminho para a home.
-- [ ] CA-14 **Privacidade.** Antes de enviar, leio junto ao botão para que servem nome e WhatsApp e por quanto tempo ficam guardados.
-- [ ] CA-15 **Uso.** Em 360px, sem rolagem lateral nem conteúdo coberto, e também só com teclado, concluo da home à confirmação.
+- [x] CA-3 **Datas.** Dado que são 22h30 de 10/03 em Serrinha, então a retirada vai de 10/03 a 09/05. Retirada em 09/03 ou 10/05, devolução no dia da retirada ou período de 91 dias mostram, junto ao campo, o limite descumprido, e o pedido não é enviado.
+- [x] CA-4 **Disponibilidade.** Dado um modelo com 2 unidades, quando uma está reservada de 10/03 a 15/03, então ele segue disponível; com as duas reservadas, 12/03 a 16/03 fica indisponível e 15/03 a 18/03, disponível. Indisponível, posso trocar as datas ou ver outras motos, mas não enviar.
+- [x] CA-5 **Envio.** Dados válidos, quando envio, então vejo código, moto, datas, total, o WhatsApp digitado e o aviso de que a moto só fica reservada após a equipe confirmar. Nenhum prazo de resposta é prometido.
+- [x] CA-6 **Depois de enviar.** Quando recarrego a página na mesma aba, então ainda vejo código, moto, datas e total, e posso começar outro pedido.
+- [x] CA-7 **Campos.** Quando envio sem nome ou com WhatsApp que não seja celular com DDD, então o erro aparece no campo e nada digitado se perde. `(75) 90000-0000` e `+55 75 90000-0000` são aceitos.
+- [x] CA-8 **Mudou antes do envio.** Dado que simulei R$ 300,00, quando envio e a moto ficou indisponível, então nada é registrado, sou avisado e mantenho nome e WhatsApp. Se o total passou a R$ 325,00, vejo o novo valor e só registro se aceitar.
+- [x] CA-9 **Disputa.** Dada uma única unidade livre, quando duas pessoas pedem as mesmas datas, então ambos os pedidos são registrados, com códigos diferentes (RP-05).
+- [x] CA-10 **Rede.** Quando uma consulta ou envio falha ou passa de 10 s, então vejo o erro e "Tentar de novo", com os dados preservados; nunca espera sem fim.
+- [x] CA-11 **Repetição.** Dado que o pedido foi registrado mas a resposta se perdeu, quando toco de novo sem mudar os dados, então recebo o mesmo código e existe um só pedido, mesmo que a moto já esteja indisponível.
+- [x] CA-12 **Abuso.** Dado um WhatsApp com 5 pedidos em 24 h, quando envio o sexto, então ele não é registrado e leio quando posso tentar de novo, sem ver dado dos anteriores.
+- [x] CA-13 **Acesso.** Dado um código de pedido, quando um visitante tenta consultá-lo, então não obtém nome, WhatsApp nem qualquer dado do pedido. Moto inexistente ou inativa mostra "Moto não encontrada" e o caminho para o catálogo.
+- [x] CA-14 **Privacidade.** Antes de enviar, leio junto ao botão para que servem nome e WhatsApp e por quanto tempo ficam guardados.
+- [x] CA-15 **Uso.** Em 360px, sem rolagem lateral nem conteúdo coberto, e também só com teclado, concluo do catálogo à confirmação.
 
 ## Plano técnico (arquiteto)
 
@@ -128,6 +128,10 @@ db.bike.findFirst({ select: { id: true }, where: { modelId, status: "AVAILABLE",
 - Resposta perdida seguida de mudança de dados gera dois pedidos. Aceito: a equipe vê ambos com o mesmo WhatsApp.
 - Atraso na devolução (`ACTIVE` após `endDate`) ainda não ocupa a agenda; só existe a partir da F2, que precisa tratar.
 - Códigos novos em `errorCodeSchema` não são entendidos por web antiga. Sem efeito agora (nada publicado); depois, publicar a web primeiro.
+- Quem souber um WhatsApp descobre, gastando a cota, se ele pediu moto nas últimas 24 h, sem ver moto, data ou nome. Aceito pelo mesmo motivo do primeiro item.
+- Pedido recusado não conta no limite, e muitos envios simultâneos deixam a api lenta (medido na auditoria: 4 s com 400 conexões). A F4 precisa de um limite próprio na borda para `POST /api/bookings`, contando recusas.
+- O limite por IP agrupa IPv6 em /64; quem tem um /48 o contorna. Na F4, limitar também por /48 ou não publicar IPv6.
+- Moto inexistente mostra a tela certa, mas responde HTTP 200, efeito do carregamento em fluxo. Resolver na F4, antes de abrir aos buscadores.
 
 Sem ADR novo: nenhuma dessas escolhas é cara de reverter (os endereços `/api/...` continuam iguais se a borda passar a falar direto com a api).
 
@@ -146,3 +150,21 @@ T1 a T4 rodam em paralelo. Até T1 terminar, T3 trabalha contra os contratos.
 ## Evidências
 | Critério | Como foi verificado | Resultado |
 |---|---|---|
+| CA-1 | E2E no catálogo; manual: lista vazia | OK |
+| CA-2 | E2E: 5, 6, 8 e 24 dias e moto só com diária; unidade | OK |
+| CA-3 | E2E e api: limites de data; manual: virada de ano e 29/02 | OK |
+| CA-4 | E2E e api: 2 unidades, datas encostadas, unidade única no período inteiro | OK |
+| CA-5 | E2E e api | OK |
+| CA-6 | E2E: recarregar e fazer outro pedido | OK |
+| CA-7 | E2E, inclusive digitação e toque com a página ainda carregando | OK |
+| CA-8 | E2E: preço que mudou e moto ocupada antes do envio | OK |
+| CA-9 | Api; manual com dois navegadores | OK |
+| CA-10 | E2E e unidade; manual com api travada | OK |
+| CA-11 | E2E: resposta perdida, 1 pedido só | OK |
+| CA-12 | Api: envios simultâneos e IP forjado; manual: 6º pedido recusado | OK |
+| CA-13 | E2E: moto inexistente; auditoria: nenhuma rota lê pedido | OK |
+| CA-14 | Manual; o texto ainda é rascunho (PA-07) | OK |
+| CA-15 | E2E só com teclado, 360px e 1280px | OK |
+
+Medido no build de produção, celular simulado com 4G lento e processador 4x mais lento: LCP de 0,9 a 2,0 s, CLS 0, JavaScript de 152 a 194 KB.
+Não verificado: iPhone e Safari, leitor de tela, zoom de 200%, IP atrás de proxy real. As conferências manuais foram feitas antes do visual novo; as automáticas rodaram depois.

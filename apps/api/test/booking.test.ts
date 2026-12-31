@@ -47,15 +47,36 @@ const send = (
 const check = (slug: string, startDate: string, endDate: string) =>
   app.inject({ url: `/bike-models/${slug}/availability`, query: { startDate, endDate } });
 
-const occupy = (modelId: string, bikeId: string) =>
-  db.booking.create({ data: { ...bookingRow(modelId), bikeId, status: "CONFIRMED" } });
+const occupy = (
+  modelId: string,
+  bikeId: string,
+  startDate = "2027-03-10",
+  endDate = "2027-03-15",
+) =>
+  db.booking.create({
+    data: {
+      ...bookingRow(modelId),
+      bikeId,
+      status: "CONFIRMED",
+      startDate: new Date(startDate),
+      endDate: new Date(endDate),
+    },
+  });
 
 describe("moto", () => {
   test("mostra a moto, com pacote ausente nulo e sem campo interno", async () => {
     const { slug, name } = await createModel(db, { dailyOnly: true });
     const response = await app.inject(`/bike-models/${slug}`);
     expect(response.statusCode).toBe(200);
-    const expected = { slug, name, dailyCents: 6000, weeklyCents: null, monthlyCents: null };
+    const card = { category: null, tagline: null, imageUrl: null };
+    const expected = {
+      slug,
+      name,
+      ...card,
+      dailyCents: 6000,
+      weeklyCents: null,
+      monthlyCents: null,
+    };
     expect(response.json()).toEqual(bikeModelSchema.parse(expected));
   });
 
@@ -126,6 +147,16 @@ test("CA-4 com 2 unidades, só fica indisponível quando as duas estão ocupadas
   await occupy(id, second.id);
   expect(await available("2027-03-12", "2027-03-16")).toBe(false);
   expect(await available("2027-03-15", "2027-03-18")).toBe(true);
+});
+
+test("RP-11 uma mesma unidade precisa estar livre no período inteiro", async () => {
+  const { id, slug, bikes } = await createModel(db, { units: ["AVAILABLE", "AVAILABLE"] });
+  const [first, second] = bikes;
+  if (!first || !second) throw new Error("faltam unidades");
+  await occupy(id, first.id, "2027-03-10", "2027-03-15");
+  await occupy(id, second.id, "2027-03-15", "2027-03-20");
+  expect((await check(slug, "2027-03-12", "2027-03-18")).json()).toEqual({ available: false });
+  expect((await check(slug, "2027-03-15", "2027-03-20")).json()).toEqual({ available: true });
 });
 
 test("RP-11 unidade em manutenção ou inativa não conta para data nenhuma", async () => {

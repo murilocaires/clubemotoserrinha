@@ -53,7 +53,9 @@ async function createInTransaction(
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(2, hashtext(${ipHash}))`;
   await enforceLimit(tx, { ipHash }, MAX_BOOKINGS_PER_IP, createdAt);
 
-  const { id: modelId, slug, name, ...rates } = await getBikeModel(tx, input.bikeModelSlug);
+  const model = await getBikeModel(tx, input.bikeModelSlug);
+  const { id: modelId, slug, name, dailyCents, weeklyCents, monthlyCents } = model;
+  const rates = { dailyCents, weeklyCents, monthlyCents };
   if (!(await isAvailable(tx, modelId, input))) {
     throw new HttpError(409, "BIKE_UNAVAILABLE", "Esta moto não está disponível nesse período.");
   }

@@ -4,14 +4,14 @@
 - **Decidida:** dita pelo dono do projeto. Não muda sem ele.
 - **Proposta:** escolha da equipe. Pode ser implementada, desde que isolada em um só lugar e fácil de trocar. O dono confirma antes da produção.
 
-O site de referência (`docs/referencia/analise.md`) é só uma ideia base. Cálculo, função, texto, preço ou tela que existe lá **não é regra** e não serve de justificativa.
+O site de referência (`docs/referencia/analise.md`) é só uma ideia base. Cálculo, função e preço que existem lá **não são regra** e não servem de justificativa. O visual, sim, segue o de lá (RN-03).
 
 ## Decididas
 | Id | Regra |
 |---|---|
 | RN-01 | O produto é uma locadora de motos com site, área do cliente e área do administrador. |
 | RN-02 | Tudo é responsivo, inclusive as áreas do cliente e do administrador. |
-| RN-03 | A versão final deve ser mais concisa e coesa que a referência, não uma cópia. |
+| RN-03 | O visual deve ser bem parecido com o do site de referência, com as fotos de lá. Cálculo e função não vêm dele: são os deste documento. |
 | RN-04 | Hospedagem na Hostinger. |
 | RN-05 | As motos e os preços reais são cadastrados pelo cliente final no painel. O sistema nasce só com exemplos. |
 | RN-06 | Cada moto tem valor padrão de dia, semana e mês, e o total do período é calculado a partir deles. |

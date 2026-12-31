@@ -6,36 +6,37 @@ if (process.env.NODE_ENV === "production" || !["localhost", "127.0.0.1"].include
   throw new Error("O seed tem dados fictícios e só roda em banco local.");
 }
 
-// Motos, placas e preços fictícios. Os reais são cadastrados no painel (RN-05).
+// Exemplos para apresentação. Motos, placas e preços reais são cadastrados no painel (RN-05).
 const models = [
   {
-    slug: "exemplo-110",
-    name: "Moto Exemplo 110",
-    dailyCents: 6000,
-    weeklyCents: 35000,
-    monthlyCents: 120000,
-  },
-  {
-    slug: "exemplo-150",
-    name: "Moto Exemplo 150",
+    slug: "honda-pop-110i",
+    name: "Honda Pop 110i",
+    category: "Econômica",
+    tagline: "Leve no dia a dia. Leve no bolso.",
+    imageUrl: "/images/pop.webp",
     dailyCents: 7000,
-    weeklyCents: 42000,
-    monthlyCents: 150000,
+    weeklyCents: 40000,
+    monthlyCents: 140000,
   },
   {
-    slug: "exemplo-160",
-    name: "Moto Exemplo 160",
+    slug: "honda-cg-160",
+    name: "Honda CG 160",
+    category: "Versátil",
+    tagline: "Mais possibilidades para a sua rotina.",
+    imageUrl: "/images/cg.webp",
+    dailyCents: 8500,
+    weeklyCents: 50000,
+    monthlyCents: 175000,
+  },
+  {
+    slug: "yamaha-factor-150",
+    name: "Yamaha Factor 150",
+    category: "Conforto",
+    tagline: "Conforto para ir mais longe.",
+    imageUrl: "/images/factor.webp",
     dailyCents: 8000,
-    weeklyCents: 48000,
-    monthlyCents: 170000,
-  },
-  {
-    // Só diária: semana e mês são opcionais (RP-02).
-    slug: "exemplo-125",
-    name: "Moto Exemplo 125",
-    dailyCents: 6500,
-    weeklyCents: null,
-    monthlyCents: null,
+    weeklyCents: 47000,
+    monthlyCents: 165000,
   },
 ];
 

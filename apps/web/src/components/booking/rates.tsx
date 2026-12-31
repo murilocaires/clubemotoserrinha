@@ -20,5 +20,5 @@ export function useRates() {
 
 export function CurrentRates() {
   const [rates] = useRates();
-  return <RateList onStrong rates={visibleRates(rates)} />;
+  return <RateList rates={visibleRates(rates)} />;
 }

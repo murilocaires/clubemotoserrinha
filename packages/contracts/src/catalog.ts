@@ -9,6 +9,15 @@ export const slugSchema = z
 export const bikeModelSchema = z.object({
   slug: z.string(),
   name: z.string(),
+  /** Etiqueta do cartão, como "Econômica". */
+  category: z.string().nullable(),
+  /** Frase curta do cartão. */
+  tagline: z.string().nullable(),
+  /** Arquivo do próprio site. A F2 define onde ficam as fotos enviadas pelo painel. */
+  imageUrl: z
+    .string()
+    .regex(/^\/images\/[\w-]+\.(?:jpg|png|webp)$/)
+    .nullable(),
   ...rateCardSchema.shape,
 });
 export type BikeModel = z.infer<typeof bikeModelSchema>;

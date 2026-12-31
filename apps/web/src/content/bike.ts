@@ -7,7 +7,7 @@ import type { RentalQuote } from "@clube/contracts";
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 const retry = "Tentar de novo";
-const submit = "Enviar pedido";
+const submit = "Solicitar reserva";
 const otherBikes = "Ver outras motos";
 
 export const bike = {
@@ -18,7 +18,13 @@ export const bike = {
       `Veja o preço da moto ${name} nas suas datas e peça pelo celular, sem criar conta. Serrinha, Bahia.`,
   },
 
-  back: "Todas as motos",
+  back: "Voltar para as motos",
+  photo: "Imagem ilustrativa do modelo",
+  intro: {
+    title: "Pronta para acompanhar seus planos.",
+    text: "Simule o período e converse com a Clube sobre documentação e condições de retirada em Serrinha.",
+    benefits: ["Período flexível", "Retirada em Serrinha", "Atendimento humano"],
+  },
   loading: "Carregando a moto",
   loadError: {
     title: "Não conseguimos carregar esta moto",
@@ -32,7 +38,7 @@ export const bike = {
   },
 
   dates: {
-    title: "Quando você precisa?",
+    title: "Escolha seu período",
     start: "Retirada",
     end: "Devolução",
     startHelp: (lastDate: string) => `De hoje até ${lastDate}`,
@@ -41,10 +47,10 @@ export const bike = {
 
   summary: {
     label: "Total",
-    labelForDays: (days: number) => `Total por ${plural(days, "dia", "dias")}`,
+    labelForDays: (days: number) => `${plural(days, "dia", "dias")} de locação`,
     noDates: "Escolha retirada e devolução.",
     checking: "Conferindo se há moto livre…",
-    available: "Há moto livre nessas datas.",
+    available: "Disponível para solicitar",
     /** Ex.: "1 semana + 1 diária". */
     composition: ({ months, weeks, dailies }: Pick<RentalQuote, "months" | "weeks" | "dailies">) =>
       [
@@ -100,6 +106,7 @@ export const bike = {
 
   submit: {
     action: submit,
+    note: "Sem pagamento agora. A reserva depende de confirmação.",
     pending: "Enviando…",
     retry,
   },

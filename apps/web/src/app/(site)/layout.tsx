@@ -1,22 +1,14 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
-import { home } from "@/content/home";
+import { Footer } from "@/components/site/footer";
+import { Header } from "@/components/site/header";
 
 export default function SiteLayout({ children }: { children: ReactNode }) {
   return (
     <>
-      <header className="bg-surface-strong text-text-on-strong">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 px-4 py-3">
-          <Link
-            href="/"
-            className="inline-flex min-h-11 items-center font-semibold focus-visible:outline-action"
-          >
-            {home.brand}
-          </Link>
-          <span className="text-sm">{home.city}</span>
-        </div>
-      </header>
-      <main className="flex-1">{children}</main>
+      <Header />
+      {/* Altura mínima: sem ela, o rodapé sobe durante o carregamento e a tela pula. */}
+      <main className="min-h-dvh flex-1">{children}</main>
+      <Footer />
     </>
   );
 }

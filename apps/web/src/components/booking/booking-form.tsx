@@ -9,7 +9,7 @@ import {
   quoteRental,
   type RentalPeriod,
 } from "@clube/contracts";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
@@ -49,6 +49,15 @@ type BookingFormProps = {
   onConfirmed: (receipt: BookingReceipt, phone: string) => void;
 };
 
+const noSubscription = () => () => {};
+/** Falso até o JavaScript assumir a página. */
+const useHydrated = () =>
+  useSyncExternalStore(
+    noSubscription,
+    () => true,
+    () => false,
+  );
+
 const isDateField = (field: BookingField) => field === "startDate" || field === "endDate";
 
 export function BookingForm(props: BookingFormProps) {
@@ -64,6 +73,7 @@ export function BookingForm(props: BookingFormProps) {
   const [attempt, setAttempt] = useState(0);
   const [submission, setSubmission] = useState<Submission>({ kind: "idle" });
   const [idempotencyKeys] = useState(() => createIdempotencyKeys());
+  const hydrated = useHydrated();
   const inputs = useRef<Partial<Record<BookingField, HTMLInputElement | null>>>({});
   const summary = useRef<HTMLDivElement>(null);
 
@@ -104,7 +114,9 @@ export function BookingForm(props: BookingFormProps) {
 
   function showApiErrors(fields: FieldErrors) {
     setApiErrors(fields);
-    setRevealed({ startDate: true, endDate: true, name: true, phone: true });
+    // Só o que a api apontou: a consulta de datas não deve acusar nome e telefone ainda vazios.
+    const pointed = FIELD_ORDER.filter((field) => fields[field]).map((field) => [field, true]);
+    setRevealed((current) => ({ ...current, ...Object.fromEntries(pointed) }));
   }
 
   function change(field: BookingField, value: string) {
@@ -154,11 +166,10 @@ export function BookingForm(props: BookingFormProps) {
       phone: values.phone,
       expectedTotalCents: quote.totalCents,
     });
+    const idempotencyKey = idempotencyKeys.keyFor(booking);
+    if (event.nativeEvent instanceof SubmitEvent) event.nativeEvent.submitter?.focus();
     setSubmission({ kind: "sending" });
-    const result = await submitBooking({
-      ...booking,
-      idempotencyKey: idempotencyKeys.keyFor(booking),
-    });
+    const result = await submitBooking({ ...booking, idempotencyKey });
 
     switch (result.kind) {
       case "confirmed":
@@ -203,6 +214,8 @@ export function BookingForm(props: BookingFormProps) {
     name: field,
     value: values[field],
     error: revealed[field] ? errors[field] : undefined,
+    // O que fosse digitado antes da hidratação se perderia.
+    disabled: !hydrated,
     readOnly: sending,
     required: true,
     onChange: (event: { target: HTMLInputElement }) => change(field, event.target.value),
@@ -215,38 +228,35 @@ export function BookingForm(props: BookingFormProps) {
 
   return (
     <form
+      // Com o botão travado até a hidratação, impede que nome e WhatsApp caiam na URL.
+      method="post"
       noValidate
       onSubmit={submit}
-      className="grid items-start gap-x-8 gap-y-6 md:grid-cols-[3fr_2fr]"
+      className="mt-5 space-y-6"
     >
-      <section aria-labelledby="dates-title">
-        <h2 id="dates-title" className="mb-4 font-bold text-2xl">
-          {bike.dates.title}
-        </h2>
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-4">
-          <Field
-            {...fieldProps("startDate")}
-            type="date"
-            label={bike.dates.start}
-            help={bike.dates.startHelp(formatCalendarDate(lastStart))}
-            min={today}
-            max={lastStart}
-          />
-          <Field
-            {...fieldProps("endDate")}
-            type="date"
-            label={bike.dates.end}
-            help={bike.dates.endHelp(MAX_RENTAL_DAYS)}
-            min={addDays(validStart ?? today, 1)}
-            max={addDays(validStart ?? lastStart, MAX_RENTAL_DAYS)}
-          />
-        </div>
-      </section>
+      <div className="space-y-4">
+        <Field
+          {...fieldProps("startDate")}
+          type="date"
+          label={bike.dates.start}
+          help={bike.dates.startHelp(formatCalendarDate(lastStart))}
+          min={today}
+          max={lastStart}
+        />
+        <Field
+          {...fieldProps("endDate")}
+          type="date"
+          label={bike.dates.end}
+          help={bike.dates.endHelp(MAX_RENTAL_DAYS)}
+          min={addDays(validStart ?? today, 1)}
+          max={addDays(validStart ?? lastStart, MAX_RENTAL_DAYS)}
+        />
+      </div>
 
       <BookingSummary ref={summary} state={summaryState()} onRetry={retryCheck} />
 
       <section aria-labelledby="contact-title" className="space-y-4">
-        <h2 id="contact-title" className="font-bold text-2xl">
+        <h2 id="contact-title" className="font-bold text-xl">
           {bike.contact.title}
         </h2>
         <Field
@@ -284,11 +294,13 @@ export function BookingForm(props: BookingFormProps) {
           </Notice>
         )}
 
-        <p className="text-sm text-text-muted">{bike.privacy}</p>
+        <p className="text-text-muted text-xs leading-relaxed">{bike.privacy}</p>
         <Button
           type="submit"
+          // Sem isto o campo perde o foco no toque, o erro dele aparece e empurra o botão para longe.
+          onMouseDown={(event) => event.preventDefault()}
           block
-          disabled={hasPeriod && currentCheck?.result.kind !== "available"}
+          disabled={!hydrated || (hasPeriod && currentCheck?.result.kind !== "available")}
           pendingLabel={sending ? bike.submit.pending : undefined}
         >
           {submission.kind === "priceChanged"
@@ -297,6 +309,7 @@ export function BookingForm(props: BookingFormProps) {
               ? bike.submit.retry
               : bike.submit.action}
         </Button>
+        <p className="text-center text-text-muted text-xs">{bike.submit.note}</p>
       </section>
     </form>
   );

@@ -26,7 +26,7 @@ export function readPeriod(params: { get(name: string): string | null }): Rental
   return { startDate: read("retirada"), endDate: read("devolucao") };
 }
 
-function dateErrors({ startDate, endDate }: RentalPeriod, today: string): FieldErrors {
+export function dateErrors({ startDate, endDate }: RentalPeriod, today: string): FieldErrors {
   const hasStart = isDate(startDate);
   const hasEnd = isDate(endDate);
   // Com uma só data, a outra entra como válida para a regra apontar apenas a que existe.

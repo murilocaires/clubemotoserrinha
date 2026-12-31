@@ -27,7 +27,7 @@ export function Confirmation({ receipt, phone, onNewRequest }: ConfirmationProps
   }, [isNew]);
 
   return (
-    <div className="max-w-xl space-y-6">
+    <div className="mt-6 space-y-6">
       <h2 ref={title} tabIndex={-1} className="scroll-mt-6 font-bold text-2xl focus:outline-none">
         {text.title}
       </h2>

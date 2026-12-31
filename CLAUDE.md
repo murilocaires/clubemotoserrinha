@@ -34,7 +34,7 @@ A api roda TypeScript direto no Node, sem compilar: importe com extensão `.ts` 
 - Entrega que envolve mais de uma área (API, tela, banco, texto): siga a skill `entregar`.
 - Correção pequena e localizada: faça direto, sem montar equipe, e rode `pnpm check`.
 - Regra de negócio vive em `docs/produto/regras-de-negocio.md`, como Decidida (pelo dono) ou Proposta (nossa). Faltou regra? Registre uma Proposta com o motivo, isole no código e siga.
-- O site de referência é só uma ideia base: não copie cálculo, função, texto ou tela dele, e não o cite como justificativa. Prefira a solução mais concisa e coesa.
+- O visual (estrutura das telas, cores, tipografia, fotos e tom) segue o site de referência de perto, por decisão do dono (RN-03): `docs/design/identidade.md`. Cálculo e função dele não são regra: valem os de `docs/produto`.
 - Decisão técnica difícil de reverter vira ADR curto em `docs/decisoes/`.
 - As versões da stack estão em `docs/decisoes/0001-stack.md`. Não troque versão maior sem novo ADR. Várias são posteriores ao seu treinamento: consulte a documentação da versão instalada antes de usar API de que não tenha certeza.
 

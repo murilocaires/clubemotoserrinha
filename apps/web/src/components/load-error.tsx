@@ -10,7 +10,7 @@ export function LoadError({ text }: LoadErrorProps) {
   return (
     <PageSection>
       <div role="alert">
-        <h1 className="mb-4 font-bold text-2xl">{text.title}</h1>
+        <h1 className="mb-4 font-bold text-3xl">{text.title}</h1>
         <Notice
           tone="danger"
           title={text.message}

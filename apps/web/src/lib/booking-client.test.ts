@@ -53,8 +53,12 @@ test.each([
 
 test("desiste do envio depois de 10 segundos sem resposta", async () => {
   hang();
+  const settled = vi.fn();
   const result = submitBooking(booking);
-  await vi.advanceTimersByTimeAsync(10_000);
+  result.then(settled);
+  await vi.advanceTimersByTimeAsync(9_999);
+  expect(settled).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(1);
   expect(await result).toEqual({ kind: "failed" });
 });
 

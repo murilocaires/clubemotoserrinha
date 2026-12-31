@@ -3,7 +3,10 @@ import { afterEach, expect, test, vi } from "vitest";
 import { lastForwardedIp } from "./client-ip";
 import { forwardToApi } from "./forward";
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 function stubApi(answer: () => Promise<Response>) {
   const api = vi.fn<(url: URL, init: RequestInit) => Promise<Response>>(answer);
@@ -59,4 +62,15 @@ test("com a api fora do ar, responde 502 no formato de erro do contrato", async 
   const response = await forwardToApi(post({}), "/bookings");
   expect(response.status).toBe(502);
   expect(errorSchema.parse(await response.json()).code).toBe("INTERNAL");
+});
+
+test("desiste da api em 8 segundos, antes dos 10 do navegador", async () => {
+  const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(AbortSignal.abort());
+  vi.stubGlobal("fetch", async (_url: URL, init: RequestInit) => {
+    init.signal?.throwIfAborted();
+    return Response.json({});
+  });
+  const response = await forwardToApi(post({}), "/bookings");
+  expect(timeout).toHaveBeenCalledWith(8_000);
+  expect(response.status).toBe(502);
 });

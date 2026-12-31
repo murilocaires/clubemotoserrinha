@@ -7,9 +7,9 @@ type NotFoundMessageProps = { text: { title: string; message?: string; back: str
 export function NotFoundMessage({ text }: NotFoundMessageProps) {
   return (
     <PageSection>
-      <h1 className="font-bold text-2xl">{text.title}</h1>
+      <h1 className="font-bold text-3xl">{text.title}</h1>
       {text.message && <p className="mt-2 text-text-muted">{text.message}</p>}
-      <Link href="/" className={`mt-6 ${buttonClass}`}>
+      <Link href="/motos" className={`mt-6 ${buttonClass}`}>
         {text.back}
       </Link>
     </PageSection>

@@ -1,6 +1,8 @@
 import { DAYS_PER_MONTH, DAYS_PER_WEEK, type RentalQuote } from "@clube/contracts";
-import Link from "next/link";
+
 import type { Ref } from "react";
+import { CatalogLink } from "@/components/catalog-link";
+import { Availability } from "@/components/ui/availability";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { PriceSummary } from "@/components/ui/price-summary";
@@ -23,12 +25,7 @@ type BookingSummaryProps = {
 /** Responde pelas datas: preço e disponibilidade. A região existe desde o início para ser anunciada. */
 export function BookingSummary({ state, onRetry, ref }: BookingSummaryProps) {
   return (
-    <div
-      ref={ref}
-      tabIndex={-1}
-      aria-live="polite"
-      className="min-h-40 focus:outline-none md:sticky md:top-6 md:row-span-2 md:self-start"
-    >
+    <div ref={ref} tabIndex={-1} aria-live="polite" className="min-h-26 focus:outline-none">
       <SummaryContent state={state} onRetry={onRetry} />
     </div>
   );
@@ -59,11 +56,7 @@ function SummaryContent({ state, onRetry }: Omit<BookingSummaryProps, "ref">) {
         <Notice
           tone="warning"
           title={notice.title}
-          action={
-            <Link href="/" className={buttonVariants.secondary}>
-              {notice.action}
-            </Link>
-          }
+          action={<CatalogLink className={buttonVariants.secondary}>{notice.action}</CatalogLink>}
         >
           {notice.message}
         </Notice>
@@ -80,10 +73,14 @@ function SummaryContent({ state, onRetry }: Omit<BookingSummaryProps, "ref">) {
             detail={text.composition(quote)}
           />
           {paidDays > quote.days && (
-            <p className="mt-2 text-sm text-text-muted">{text.coverageNote}</p>
+            <p className="mt-2 text-text-muted text-xs">{text.coverageNote}</p>
           )}
-          <p className="mt-2 font-medium text-sm">
-            {state.kind === "checking" ? text.checking : text.available}
+          <p className="mt-3 text-text-muted text-xs">
+            {state.kind === "checking" ? (
+              text.checking
+            ) : (
+              <Availability>{text.available}</Availability>
+            )}
           </p>
         </>
       );

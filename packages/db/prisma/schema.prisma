@@ -14,6 +14,10 @@ model BikeModel {
   id           String    @id @default(uuid(7)) @db.Uuid
   slug         String    @unique
   name         String
+  /// Etiqueta, frase e foto do cartão. Opcionais: o cadastro pode vir sem elas.
+  category     String?
+  tagline      String?
+  imageUrl     String?
   dailyCents   Int
   /// Nulo: a moto não tem esse pacote (RP-02).
   weeklyCents  Int?

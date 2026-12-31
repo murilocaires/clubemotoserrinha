@@ -1,5 +1,11 @@
 import "server-only";
-import { bikeModelSchema, listBikeModelsSchema, slugSchema } from "@clube/contracts";
+import {
+  availabilitySchema,
+  bikeModelSchema,
+  listBikeModelsSchema,
+  type RentalPeriod,
+  slugSchema,
+} from "@clube/contracts";
 import { cache } from "react";
 import { apiUrl } from "./api-url";
 
@@ -21,3 +27,18 @@ export const getBikeModel = cache(async (slug: string) => {
   if (response.status === 404) return null;
   return bikeModelSchema.parse(await readJson(response));
 });
+
+/** `null` quando não deu para saber: uma consulta que falha não derruba a lista inteira. */
+export async function checkAvailability(
+  slug: string,
+  period: RentalPeriod,
+): Promise<boolean | null> {
+  try {
+    const response = await request(
+      `/bike-models/${slug}/availability?${new URLSearchParams(period)}`,
+    );
+    return availabilitySchema.parse(await readJson(response)).available;
+  } catch {
+    return null;
+  }
+}

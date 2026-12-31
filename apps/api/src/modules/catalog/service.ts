@@ -15,6 +15,9 @@ const visible = { isActive: true, bikes: { some: { status: { not: "INACTIVE" } }
 const catalogFields = {
   slug: true,
   name: true,
+  category: true,
+  tagline: true,
+  imageUrl: true,
   dailyCents: true,
   weeklyCents: true,
   monthlyCents: true,

@@ -15,7 +15,7 @@ export function Field({ label, help, error, ...props }: FieldProps) {
 
   return (
     <div className="min-w-0">
-      <label htmlFor={id} className="block font-medium">
+      <label htmlFor={id} className="block font-medium text-sm">
         {label}
       </label>
       <input
@@ -26,12 +26,12 @@ export function Field({ label, help, error, ...props }: FieldProps) {
         className="mt-1 block min-h-12 w-full min-w-0 rounded-control border border-border-control bg-surface px-3 py-2 text-base text-text aria-invalid:border-2 aria-invalid:border-danger"
       />
       {error && (
-        <p id={errorId} className="mt-1 font-medium text-danger text-sm">
+        <p id={errorId} className="mt-1 font-medium text-danger text-xs">
           {error}
         </p>
       )}
       {help && (
-        <p id={helpId} className="mt-1 text-sm text-text-muted">
+        <p id={helpId} className="mt-1 text-text-muted text-xs">
           {help}
         </p>
       )}
