@@ -34,7 +34,7 @@ A api roda TypeScript direto no Node, sem compilar: importe com extensão `.ts` 
 - Entrega que envolve mais de uma área (API, tela, banco, texto): siga a skill `entregar`.
 - Correção pequena e localizada: faça direto, sem montar equipe, e rode `pnpm check`.
 - Regra de negócio vive em `docs/produto/regras-de-negocio.md`, como Decidida (pelo dono) ou Proposta (nossa). Faltou regra? Registre uma Proposta com o motivo, isole no código e siga.
-- O site de referência é só uma ideia base: não copie cálculo, função, texto ou tela dele, e não o cite como justificativa. Prefira a solução mais concisa e coesa.
+- O visual (estrutura das telas, cores, tipografia, fotos e tom) segue o site de referência de perto, por decisão do dono (RN-03): `docs/design/identidade.md`. Cálculo e função dele não são regra: valem os de `docs/produto`.
 - Decisão técnica difícil de reverter vira ADR curto em `docs/decisoes/`.
 - As versões da stack estão em `docs/decisoes/0001-stack.md`. Não troque versão maior sem novo ADR. Várias são posteriores ao seu treinamento: consulte a documentação da versão instalada antes de usar API de que não tenha certeza.
 
@@ -47,6 +47,10 @@ A api roda TypeScript direto no Node, sem compilar: importe com extensão `.ts` 
 5. CPF, CNH, endereço e comprovantes nunca vão para log, URL, analytics, seed ou mensagem de erro.
 6. Segredos só em variável de ambiente; `.env.example` lista nomes, sem valores.
 7. Cada tela funciona a partir de 360px, com teclado, e trata carregando, vazio, erro e sucesso.
+
+## Autorização permanente do dono (31/12/2026)
+
+Commit, push de ramo, pull request, correções, revisões e merge na `main` são feitos sem perguntar. O merge exige CI verde e revisão sem achado bloqueante. Nunca push direto na `main`.
 
 ## O que exige decisão humana
 

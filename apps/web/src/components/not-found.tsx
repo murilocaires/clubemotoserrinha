@@ -1,14 +1,17 @@
 import Link from "next/link";
+import { PageSection } from "@/components/page-section";
 import { buttonClass } from "@/components/ui/button";
-import { home } from "@/content/home";
 
-export default function NotFound() {
+type NotFoundMessageProps = { text: { title: string; message?: string; back: string } };
+
+export function NotFoundMessage({ text }: NotFoundMessageProps) {
   return (
-    <>
-      <h1 className="mb-6 font-bold text-2xl">{home.notFound.title}</h1>
-      <Link href="/" className={buttonClass}>
-        {home.notFound.back}
+    <PageSection>
+      <h1 className="font-bold text-3xl">{text.title}</h1>
+      {text.message && <p className="mt-2 text-text-muted">{text.message}</p>}
+      <Link href="/motos" className={`mt-6 ${buttonClass}`}>
+        {text.back}
       </Link>
-    </>
+    </PageSection>
   );
 }

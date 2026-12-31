@@ -2,36 +2,16 @@ import { randomUUID } from "node:crypto";
 import { errorSchema, listBikeModelsSchema } from "@clube/contracts";
 import { createDatabase } from "@clube/db";
 import { afterAll, describe, expect, test } from "vitest";
-import { buildApp } from "../src/app.ts";
 import { TEST_DATABASE_URL } from "./database.ts";
+import { createModel, testApp } from "./support.ts";
 
 const db = createDatabase(TEST_DATABASE_URL);
-const app = await buildApp({ db });
+const app = await testApp({ db });
 
 afterAll(async () => {
   await app.close();
   await db.$disconnect();
 });
-
-async function createModel(options: {
-  isActive?: boolean;
-  units?: ("AVAILABLE" | "MAINTENANCE" | "INACTIVE")[];
-}) {
-  const { isActive = true, units = ["AVAILABLE" as const] } = options;
-  const slug = `teste-${randomUUID()}`;
-  await db.bikeModel.create({
-    data: {
-      slug,
-      name: "Moto de teste",
-      dailyCents: 1000,
-      weeklyCents: 6000,
-      monthlyCents: 20000,
-      isActive,
-      bikes: { create: units.map((status) => ({ status, plate: randomUUID() })) },
-    },
-  });
-  return slug;
-}
 
 async function allSlugs() {
   const slugs: string[] = [];
@@ -54,7 +34,7 @@ describe("saúde", () => {
 
   test("responde 503 quando o banco não atende", async () => {
     const offline = createDatabase("postgresql://ninguem@127.0.0.1:1/nada");
-    const isolated = await buildApp({ db: offline });
+    const isolated = await testApp({ db: offline });
     const response = await isolated.inject("/health");
     await isolated.close();
     expect([response.statusCode, response.json()]).toEqual([503, { status: "unavailable" }]);
@@ -64,25 +44,30 @@ describe("saúde", () => {
 describe("catálogo", () => {
   test("mostra só modelo ativo que tem moto em operação", async () => {
     const [visible, inMaintenance, inactive, noBikes, onlyInactive] = await Promise.all([
-      createModel({}),
-      createModel({ units: ["MAINTENANCE"] }),
-      createModel({ isActive: false }),
-      createModel({ units: [] }),
-      createModel({ units: ["INACTIVE"] }),
+      createModel(db),
+      createModel(db, { units: ["MAINTENANCE"] }),
+      createModel(db, { isActive: false }),
+      createModel(db, { units: [] }),
+      createModel(db, { units: ["INACTIVE"] }),
     ]);
     const slugs = await allSlugs();
-    expect(slugs).toEqual(expect.arrayContaining([visible, inMaintenance]));
-    for (const hidden of [inactive, noBikes, onlyInactive]) expect(slugs).not.toContain(hidden);
+    expect(slugs).toEqual(expect.arrayContaining([visible.slug, inMaintenance.slug]));
+    for (const hidden of [inactive, noBikes, onlyInactive]) {
+      expect(slugs).not.toContain(hidden.slug);
+    }
   });
 
   test("não expõe campos internos", async () => {
-    await createModel({});
+    await createModel(db);
     const [item] = (await app.inject("/bike-models")).json().items;
     expect(Object.keys(item).sort()).toEqual([
+      "category",
       "dailyCents",
+      "imageUrl",
       "monthlyCents",
       "name",
       "slug",
+      "tagline",
       "weeklyCents",
     ]);
   });
@@ -103,12 +88,12 @@ describe("catálogo", () => {
 
 describe("acesso e erros", () => {
   test("a api não sobe com rota sem política de acesso", async () => {
-    const other = await buildApp({ db });
+    const other = await testApp({ db });
     expect(() => other.get("/esquecida", async () => "x")).toThrow(/sem política de acesso/);
   });
 
   test("rota não pública recusa quem não entrou", async () => {
-    const other = await buildApp({ db });
+    const other = await testApp({ db });
     other.get("/privada", { config: { access: "admin" } }, async () => "segredo");
     const response = await other.inject("/privada");
     expect(response.statusCode).toBe(401);
@@ -116,7 +101,7 @@ describe("acesso e erros", () => {
   });
 
   test("erro inesperado não vaza detalhe interno", async () => {
-    const other = await buildApp({ db });
+    const other = await testApp({ db });
     other.get("/quebra", { config: { access: "public" } }, async () => {
       throw new Error("senha do banco");
     });
@@ -132,7 +117,7 @@ describe("acesso e erros", () => {
   });
 
   test("excesso de pedidos sai com o código próprio", async () => {
-    const other = await buildApp({ db });
+    const other = await testApp({ db });
     other.get("/excesso", { config: { access: "public" } }, async () => {
       throw Object.assign(new Error("limite"), { statusCode: 429 });
     });
@@ -148,7 +133,7 @@ describe("acesso e erros", () => {
 
   test("o log não guarda dado do registro nem query string", async () => {
     const lines: string[] = [];
-    const other = await buildApp({
+    const other = await testApp({
       db,
       log: { level: "info", stream: { write: (line) => lines.push(line) } },
     });

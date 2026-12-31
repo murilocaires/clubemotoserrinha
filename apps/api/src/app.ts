@@ -9,19 +9,33 @@ import {
 import { accessPlugin } from "./access.ts";
 import { handleError, handleNotFound } from "./errors.ts";
 import { loggerOptions } from "./logger.ts";
+import { bookingRoutes } from "./modules/bookings/routes.ts";
 import { catalogRoutes } from "./modules/catalog/routes.ts";
 import { healthRoutes } from "./modules/health/routes.ts";
 
 export interface AppDependencies {
   db: Database;
+  /** Chave do HMAC que embaralha o IP antes de gravar. */
+  ipHashSecret: string;
+  /** Redes de onde se aceita `X-Forwarded-For`, no formato de `trustProxy` do Fastify. */
+  trustedProxies: string;
+  /** Relógio, para o teste escolher que dia é hoje. */
+  now?: () => Date;
   /** Sem isto a api não registra nada (testes). */
   log?: Parameters<typeof loggerOptions>[0];
 }
 
-export async function buildApp({ db, log }: AppDependencies) {
+export async function buildApp({
+  db,
+  ipHashSecret,
+  trustedProxies,
+  now = () => new Date(),
+  log,
+}: AppDependencies) {
   const app = Fastify({
     logger: log ? loggerOptions(log) : false,
     bodyLimit: 64 * 1024,
+    trustProxy: trustedProxies,
     frameworkErrors: handleError,
   }).withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler);
@@ -32,6 +46,7 @@ export async function buildApp({ db, log }: AppDependencies) {
   await app.register(helmet);
   await app.register(accessPlugin);
   await app.register(healthRoutes, { db });
-  await app.register(catalogRoutes, { db });
+  await app.register(catalogRoutes, { db, now });
+  await app.register(bookingRoutes, { db, now, ipHashSecret });
   return app;
 }

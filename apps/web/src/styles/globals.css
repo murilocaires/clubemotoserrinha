@@ -2,25 +2,77 @@
 
 /* Tokens nomeados pelo papel. Contexto em docs/design/identidade.md. */
 @theme {
+  --font-sans: Arial, Helvetica, sans-serif;
+
   --color-*: initial;
   --color-surface: #ffffff;
-  --color-surface-soft: #f2f4f0;
+  --color-surface-soft: #f4f6f1;
   --color-surface-strong: #183f35;
   --color-text: #1b3028;
-  --color-text-muted: #55605a;
+  --color-text-muted: #5f6a62;
   --color-text-on-strong: #ffffff;
+  --color-text-on-strong-muted: #cfdbd2;
+  --color-accent: #56742f;
+  --color-brand-dot: #85ad45;
   --color-action: #d7f979;
-  --color-action-text: #183f35;
-  --color-border: #d5dcd5;
-  --color-danger: #b84031;
+  --color-action-hover: #c9ef61;
+  --color-action-text: #193d30;
+  --color-action-soft: #edf3e7;
+  --color-action-soft-hover: #deedcf;
+  --color-border: #e0e5df;
+  /* Contorno de campo: 3:1 ou mais sobre branco. */
+  --color-border-control: #7d8a82;
+  --color-danger: #a43d30;
+  --color-danger-soft: #fff0eb;
+  --color-warning: #8a5300;
+  --color-warning-soft: #fdf4dc;
+  --color-success: #56742f;
+  --color-success-soft: #f0f5e8;
+
+  --radius-*: initial;
+  --radius-control: 0.4375rem;
+  --radius-card: 0.75rem;
+  --radius-panel: 1rem;
+
+  --shadow-*: initial;
+  --shadow-panel: 0 12px 32px #263a2010;
+  --shadow-lift: 0 9px 30px #203d2510;
+}
+
+/* Largura do conteúdo, igual em todas as páginas. */
+@utility wrap {
+  @apply mx-auto w-full max-w-[84rem] px-4.5 md:px-7 lg:px-12;
+}
+
+@utility eyebrow {
+  @apply font-bold text-xs uppercase leading-normal tracking-[0.06em] md:tracking-[0.12em];
 }
 
 @layer base {
+  html {
+    @apply scroll-smooth motion-reduce:scroll-auto;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply leading-[1.1] tracking-[-0.045em];
+  }
+
   body {
     @apply bg-surface text-text antialiased;
   }
 
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-text;
+  }
+
+  /* No iPhone o campo de data centraliza o valor e encolhe quando está vazio. */
+  input[type="date"] {
+    @apply appearance-none;
+  }
+
+  ::-webkit-date-and-time-value {
+    @apply min-h-6 text-left;
   }
 }

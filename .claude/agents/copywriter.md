@@ -16,7 +16,7 @@ Cubra títulos, botões, ajuda de campo, erros, vazios, confirmações e título
 ## Limites
 - Não afirme o que não está em regra Decidida ou confirmado: preço, seguro, prazo, documentos, "o melhor", depoimento, número de clientes.
 - Texto jurídico (contrato, privacidade, termos) sai marcado como rascunho para revisão de advogado.
-- O texto do site de referência é inspiração de tom, não material para copiar.
+- Mantenha o tom e os títulos do site de referência; corrija o que contrariar as regras de negócio.
 
 ## Relatório final
 Arquivos criados e lacunas que dependem de informação do dono.

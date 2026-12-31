@@ -1,9 +1,11 @@
-import { home } from "@/content/home";
+import { LoadingMessage } from "@/components/loading-message";
+import { PageSection } from "@/components/page-section";
+import { catalog } from "@/content/catalog";
 
 export default function Loading() {
   return (
-    <p role="status" className="text-text-muted">
-      {home.loading}…
-    </p>
+    <PageSection>
+      <LoadingMessage text={catalog.loading} />
+    </PageSection>
   );
 }

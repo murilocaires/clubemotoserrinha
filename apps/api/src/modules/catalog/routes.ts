@@ -1,9 +1,22 @@
-import { errorSchema, listBikeModelsQuerySchema, listBikeModelsSchema } from "@clube/contracts";
+import {
+  availabilitySchema,
+  bikeModelParamsSchema,
+  bikeModelSchema,
+  errorSchema,
+  listBikeModelsQuerySchema,
+  listBikeModelsSchema,
+  rentalPeriodSchema,
+} from "@clube/contracts";
 import type { Database } from "@clube/db";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
-import { listBikeModels } from "./service.ts";
+import { assertValidPeriod, getBikeModel, isAvailable, listBikeModels } from "./service.ts";
 
-export const catalogRoutes: FastifyPluginAsyncZod<{ db: Database }> = async (app, { db }) => {
+interface Dependencies {
+  db: Database;
+  now: () => Date;
+}
+
+export const catalogRoutes: FastifyPluginAsyncZod<Dependencies> = async (app, { db, now }) => {
   app.get(
     "/bike-models",
     {
@@ -14,5 +27,34 @@ export const catalogRoutes: FastifyPluginAsyncZod<{ db: Database }> = async (app
       },
     },
     (request) => listBikeModels(db, request.query),
+  );
+
+  app.get(
+    "/bike-models/:slug",
+    {
+      config: { access: "public" },
+      schema: {
+        params: bikeModelParamsSchema,
+        response: { 200: bikeModelSchema, 400: errorSchema, 404: errorSchema },
+      },
+    },
+    (request) => getBikeModel(db, request.params.slug),
+  );
+
+  app.get(
+    "/bike-models/:slug/availability",
+    {
+      config: { access: "public" },
+      schema: {
+        params: bikeModelParamsSchema,
+        querystring: rentalPeriodSchema,
+        response: { 200: availabilitySchema, 400: errorSchema, 404: errorSchema },
+      },
+    },
+    async (request) => {
+      assertValidPeriod(request.query, now());
+      const { id } = await getBikeModel(db, request.params.slug);
+      return { available: await isAvailable(db, id, request.query) };
+    },
   );
 };

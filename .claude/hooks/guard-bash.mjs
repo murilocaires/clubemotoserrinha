@@ -13,6 +13,7 @@ const cmd = raw
 
 const DENY = [
   [/\bgit\s+push\b[^;&|]*(\s--force(?!-with-lease)\b|\s-[a-z]*f\b|\s\+\S)/, "Push forçado apaga histórico de outros. Use um novo commit."],
+  [/\bgit\s+push\b[^;&|]*[\s:](refs\/heads\/)?main(?=\s|$|[;&|])/, "Nada vai direto para a main: envie um ramo e abra um pull request."],
   [/\bgit\b[^;&|]*\s--no-verify\b/, "Não pule os hooks: corrija a causa da falha."],
   [/\bprisma\b[^;&|]*\b(migrate\s+reset|db\s+push)\b|--accept-data-loss\b/, "Use migração versionada (skill migracao-prisma). Reset e db push perdem dados ou histórico."],
   [/\brm\s+(?=[^;&|]*(?:-[a-zA-Z]*[rR]|--recursive))[^;&|]*\s["']?(\/|~\/?|\$HOME\/?|\.\.?\/?|\*|\/\*|(\.\/)?\.(git|claude)\/?)["']?(?=\s|$|[;&|])/, "Remoção recursiva ampla demais. Aponte a pasta exata."],

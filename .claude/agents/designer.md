@@ -16,7 +16,7 @@ Escreva em `docs/design/<tela>.md`: objetivo da tela em uma frase, ordem do cont
 Abra a tela de verdade com Playwright em 360, 768 e 1280px, capture e olhe as imagens. Aponte problemas com severidade, evidência e correção. Não julgue pelo código.
 
 ## Critérios
-- Uma ação principal por tela. Menos telas e menos blocos do que a referência.
+- O visual segue o site de referência de perto (RN-03, `docs/design/identidade.md`). Adapte só o que ferir contraste, toque ou largura de 360px.
 - Use os componentes existentes antes de criar outro.
 - Fuja do visual genérico: sem gradiente decorativo, cartão dentro de cartão, ícone em círculo repetido ou texto centralizado em tudo.
 - Tabela do painel vira lista com a informação que decide a ação no celular, não rolagem horizontal.

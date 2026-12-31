@@ -2,7 +2,11 @@ import type { FastifyRequest } from "fastify";
 
 const PERSONAL_FIELDS = [
   "name",
+  "customerName",
   "phone",
+  "customerPhone",
+  "ip",
+  "ipHash",
   "email",
   "document",
   "cpf",
