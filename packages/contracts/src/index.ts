@@ -1,6 +1,7 @@
 import "./messages.ts";
 
 export * from "./admin-booking.ts";
+export * from "./admin-fleet.ts";
 export * from "./auth.ts";
 export * from "./booking.ts";
 export * from "./catalog.ts";

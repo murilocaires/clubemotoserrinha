@@ -1,118 +1,101 @@
 "use client";
 
 import type { AdminBookingDetail, BookingAction, ChangeBooking } from "@clube/contracts";
-import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { panel } from "@/content/panel";
 import { changeBooking } from "@/lib/panel-client";
+import { OutcomeMessage } from "./outcome";
 import { boxClass, PanelBox } from "./panel-box";
+import { useSave } from "./use-save";
 
 const text = panel.actions;
-type SimpleAction = Exclude<BookingAction, "confirm">;
-type Outcome = { tone: "success" | "danger"; message: string };
+type SimpleAction = Exclude<BookingAction, "confirm" | "swap">;
+const isSimple = (action: BookingAction): action is SimpleAction =>
+  action !== "confirm" && action !== "swap";
 
 /** Só mostra o que a api diz que dá para fazer agora. */
 export function BookingActions({ booking }: { booking: AdminBookingDetail }) {
-  const router = useRouter();
+  const { busy, outcome, save } = useSave();
   const [asking, setAsking] = useState<SimpleAction | null>(null);
-  const [sending, setSending] = useState(false);
-  const [refreshing, startRefresh] = useTransition();
-  const [outcome, setOutcome] = useState<Outcome | null>(null);
-  const status = useRef<HTMLDivElement>(null);
-  const busy = sending || refreshing;
+  /** Ação cuja pergunta foi fechada em "Voltar": o botão dela recebe o foco de volta. */
+  const [returnTo, setReturnTo] = useState<SimpleAction | null>(null);
+  const { actions } = booking;
 
   async function send(change: ChangeBooking) {
-    if (busy) return;
-    setSending(true);
-    setOutcome(null);
-    const result = await changeBooking(booking.id, change);
-    setSending(false);
-    if (result.kind === "unauthenticated") return router.replace("/entrar");
-
+    const write = () => changeBooking(booking.id, change);
+    const result = await save(write, text.done[change.action], text.failed);
+    if (!result || result.kind === "unauthenticated") return;
+    setReturnTo(null);
     setAsking(null);
-    setOutcome(
-      result.kind === "done"
-        ? { tone: "success", message: text.done[change.action] }
-        : { tone: "danger", message: result.kind === "refused" ? result.message : text.failed },
-    );
-    // Os botões usados vão sumir; o foco vai para o aviso do que aconteceu.
-    status.current?.focus();
-    startRefresh(() => router.refresh());
   }
 
-  const simple = booking.actions.filter((action) => action !== "confirm");
+  const simple = actions.filter(isSimple);
+  const simpleButtons = simple.map((action) => (
+    <Button
+      key={action}
+      variant={action === "pickUp" || action === "return" ? "primary" : "secondary"}
+      autoFocus={action === returnTo}
+      onClick={() => setAsking(action)}
+      disabled={busy}
+    >
+      {text.names[action]}
+    </Button>
+  ));
   const pendingLabel = busy ? text.pending : undefined;
-  const isChange = booking.status === "CONFIRMED";
-  const isWaiting = booking.status === "PENDING" || isChange;
+  const choice = actions.find((action) => action === "confirm" || action === "swap");
+  const isPast =
+    (booking.status === "PENDING" || booking.status === "CONFIRMED") && choice === undefined;
 
   return (
     <PanelBox title={text.title}>
-      <div className={`space-y-5 p-5 text-sm ${boxClass}`}>
-        <div
-          ref={status}
-          tabIndex={-1}
-          aria-live="polite"
-          className="empty:hidden focus:outline-none"
-        >
-          {outcome && <Notice tone={outcome.tone} title={outcome.message} />}
+      <div className={`p-5 text-sm ${boxClass}`}>
+        <OutcomeMessage outcome={outcome} takeFocus />
+        <div className="space-y-5">
+          {actions.length === 0 && <p className="text-text-muted">{text.none}</p>}
+          {isPast && <p className="text-text-muted">{text.expired}</p>}
+
+          {asking ? (
+            <div className="space-y-4">
+              <p className="font-medium text-base">{text.questions[asking]}</p>
+              <div className="flex flex-wrap gap-3">
+                <Button
+                  autoFocus
+                  onClick={() => send({ action: asking })}
+                  pendingLabel={pendingLabel}
+                >
+                  {text.names[asking]}
+                </Button>
+                <Button
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() => {
+                    setReturnTo(asking);
+                    setAsking(null);
+                  }}
+                >
+                  {text.back}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <>
+              {choice !== "confirm" && <div className="flex flex-wrap gap-3">{simpleButtons}</div>}
+              {choice && (
+                <BikeChoice
+                  // Outra situação ou outra moto: a escolha antiga não vale mais.
+                  key={`${booking.status}${booking.plate}${booking.freeBikes.length}`}
+                  bikes={booking.freeBikes}
+                  isSwap={choice === "swap"}
+                  pendingLabel={pendingLabel}
+                  onChoose={(bikeId) => send({ action: choice, bikeId })}
+                />
+              )}
+              {choice === "confirm" && simpleButtons}
+            </>
+          )}
         </div>
-
-        {booking.actions.length === 0 && <p className="text-text-muted">{text.none}</p>}
-        {simple.length > 0 && isWaiting && !booking.actions.includes("confirm") && (
-          <p className="text-text-muted">{text.expired}</p>
-        )}
-
-        {asking ? (
-          <div className="space-y-4">
-            <p className="font-medium text-base">{text.questions[asking]}</p>
-            <div className="flex flex-wrap gap-3">
-              <Button
-                autoFocus
-                onClick={() => send({ action: asking })}
-                pendingLabel={pendingLabel}
-              >
-                {text.names[asking]}
-              </Button>
-              <Button variant="secondary" onClick={() => setAsking(null)} disabled={busy}>
-                {text.back}
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <>
-            {isChange && simple.includes("pickUp") && (
-              <Button onClick={() => setAsking("pickUp")} disabled={busy}>
-                {text.names.pickUp}
-              </Button>
-            )}
-            {booking.actions.includes("confirm") && (
-              <BikeChoice
-                // Outra lista de motos ou outra situação: a escolha antiga não vale mais.
-                key={`${booking.status}${booking.freeBikes.map(({ id }) => id).join()}`}
-                bikes={booking.freeBikes}
-                isChange={isChange}
-                pendingLabel={pendingLabel}
-                onChoose={(bikeId) => send({ action: "confirm", bikeId })}
-              />
-            )}
-            <div className="flex flex-wrap gap-3 empty:hidden">
-              {simple
-                .filter((action) => action !== "pickUp")
-                .map((action) => (
-                  <Button
-                    key={action}
-                    variant={action === "return" ? "primary" : "secondary"}
-                    onClick={() => setAsking(action)}
-                    disabled={busy}
-                  >
-                    {text.names[action]}
-                  </Button>
-                ))}
-            </div>
-          </>
-        )}
       </div>
     </PanelBox>
   );
@@ -120,17 +103,17 @@ export function BookingActions({ booking }: { booking: AdminBookingDetail }) {
 
 type BikeChoiceProps = {
   bikes: AdminBookingDetail["freeBikes"];
-  isChange: boolean;
+  isSwap: boolean;
   pendingLabel: string | undefined;
   onChoose: (bikeId: string) => void;
 };
 
-function BikeChoice({ bikes, isChange, pendingLabel, onChoose }: BikeChoiceProps) {
-  const options = isChange ? bikes.filter(({ isCurrent }) => !isCurrent) : bikes;
+function BikeChoice({ bikes, isSwap, pendingLabel, onChoose }: BikeChoiceProps) {
+  const options = isSwap ? bikes.filter(({ isCurrent }) => !isCurrent) : bikes;
   const [chosen, setChosen] = useState(options[0]?.id);
 
   if (!chosen) {
-    if (isChange) return null;
+    if (isSwap) return null;
     return (
       <Notice tone="warning" title={text.noFreeBike.title}>
         {text.noFreeBike.text}
@@ -167,19 +150,15 @@ function BikeChoice({ bikes, isChange, pendingLabel, onChoose }: BikeChoiceProps
           ))}
         </div>
       </fieldset>
-      <Button
-        type="submit"
-        variant={isChange ? "secondary" : "primary"}
-        pendingLabel={pendingLabel}
-      >
-        {isChange ? text.changeBike : text.names.confirm}
+      <Button type="submit" variant={isSwap ? "secondary" : "primary"} pendingLabel={pendingLabel}>
+        {isSwap ? text.names.swap : text.names.confirm}
       </Button>
     </form>
   );
-  if (!isChange) return form;
+  if (!isSwap) return form;
   return (
     <details>
-      <summary className="min-h-11 cursor-pointer py-3 font-medium">{text.changeBike}</summary>
+      <summary className="min-h-11 cursor-pointer py-3 font-medium">{text.names.swap}</summary>
       <div className="mt-2">{form}</div>
     </details>
   );

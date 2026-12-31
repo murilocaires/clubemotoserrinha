@@ -37,14 +37,16 @@ test("a hora arredondada pode cair no dia seguinte", () => {
 
 test("em produção a api não sobe sem o segredo do IP nem com segredo curto", () => {
   expect(() => loadConfig({ NODE_ENV: "production" })).toThrow(/IP_HASH_SECRET/);
+  // Esquecer NODE_ENV não pode abrir a guarda.
+  expect(() => loadConfig({})).toThrow(/IP_HASH_SECRET/);
   expect(() => loadConfig({ NODE_ENV: "production", IP_HASH_SECRET: "curto" })).toThrow(
     /IP_HASH_SECRET/,
   );
 });
 
 test("em desenvolvimento o segredo é sorteado e só o loopback é confiável", () => {
-  const config = loadConfig({ IP_HASH_SECRET: "", TRUSTED_PROXIES: "" });
+  const config = loadConfig({ NODE_ENV: "development", IP_HASH_SECRET: "", TRUSTED_PROXIES: "" });
   expect(config.TRUSTED_PROXIES).toBe("loopback");
   expect(config.IP_HASH_SECRET).toHaveLength(64);
-  expect(loadConfig({}).IP_HASH_SECRET).not.toBe(config.IP_HASH_SECRET);
+  expect(loadConfig({ NODE_ENV: "test" }).IP_HASH_SECRET).not.toBe(config.IP_HASH_SECRET);
 });

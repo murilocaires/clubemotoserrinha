@@ -9,12 +9,21 @@ const configSchema = z.object({
   IP_HASH_SECRET: z.string().min(32).optional(),
 });
 
+/** Só desenvolvimento e teste, declarados, afrouxam a segurança: esquecer NODE_ENV não. */
+const isProduction = (env: NodeJS.ProcessEnv) =>
+  env.NODE_ENV !== "development" && env.NODE_ENV !== "test";
+
 /** Variável vazia conta como ausente, para o .env.example poder ser copiado como está. */
 export function loadConfig(env: NodeJS.ProcessEnv) {
   const filled = Object.fromEntries(Object.entries(env).filter(([, value]) => value !== ""));
   const { IP_HASH_SECRET, ...config } = configSchema.parse(filled);
-  if (!IP_HASH_SECRET && env.NODE_ENV === "production") {
+  const secureCookies = isProduction(env);
+  if (!IP_HASH_SECRET && secureCookies) {
     throw new Error("IP_HASH_SECRET é obrigatória em produção.");
   }
-  return { ...config, IP_HASH_SECRET: IP_HASH_SECRET ?? randomBytes(32).toString("hex") };
+  return {
+    ...config,
+    secureCookies,
+    IP_HASH_SECRET: IP_HASH_SECRET ?? randomBytes(32).toString("hex"),
+  };
 }

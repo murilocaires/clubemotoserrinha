@@ -68,6 +68,10 @@ test("depois do limite nem a senha certa entra, mesmo com tentativas simultânea
   const blocked = await login(email, PASSWORD, ip);
   expect(blocked.statusCode).toBe(429);
   expect(blocked.headers["retry-after"]).toBe("900");
+  clock = new Date(NOW.getTime() + 15 * 60_000);
+  const later = await login(email, PASSWORD, ip);
+  clock = NOW;
+  expect(later.statusCode).toBe(200);
   // Quem erra de outro lugar não tranca a dona da conta.
   expect((await login(email, PASSWORD)).statusCode).toBe(200);
 });
@@ -107,4 +111,19 @@ test("a limpeza apaga sessões vencidas e tentativas de mais de 24 h", async () 
   await deleteExpiredPersonalData(db, new Date("2020-01-02T00:00:01Z"));
   expect(await db.session.count({ where: { tokenHash: `velha-${userId}` } })).toBe(0);
   expect(await db.loginAttempt.count({ where: { emailHash: userId } })).toBe(0);
+});
+
+test("login que estava em curso não sobrevive à redefinição da senha", async () => {
+  const { id, email } = await createUser(db);
+  let pending: ReturnType<typeof login> | undefined;
+  await db.$transaction(async (tx) => {
+    await tx.user.update({ where: { id }, data: { passwordHash: "outra" } });
+    pending = login(email, PASSWORD);
+    pending.then(() => {});
+    // Tempo para conferir a senha antiga, ainda válida fora desta transação, e parar na trava.
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    await tx.session.deleteMany({ where: { userId: id } });
+  });
+  expect((await pending)?.statusCode).toBe(401);
+  expect(await db.session.count({ where: { userId: id } })).toBe(0);
 });

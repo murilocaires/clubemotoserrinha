@@ -12,14 +12,20 @@ if (!email || !name) {
 }
 
 const chosen = process.env.ADMIN_PASSWORD;
-if (chosen && chosen.length < MIN_PASSWORD_LENGTH) {
-  console.error(`ADMIN_PASSWORD precisa de pelo menos ${MIN_PASSWORD_LENGTH} caracteres.`);
+if (chosen && (chosen.length < MIN_PASSWORD_LENGTH || chosen.length > 200)) {
+  console.error(`ADMIN_PASSWORD precisa ter de ${MIN_PASSWORD_LENGTH} a 200 caracteres.`);
   process.exit(1);
 }
 const password = chosen || randomBytes(15).toString("base64url");
 const passwordHash = await hashPassword(password);
 
 const db = createDatabase();
+const existing = await db.user.findUnique({ where: { email }, select: { role: true } });
+if (existing?.role === "CUSTOMER") {
+  console.error("Este e-mail já é de um cliente. Use outro para a equipe.");
+  await db.$disconnect();
+  process.exit(1);
+}
 const data = { name, passwordHash, role: "ADMIN", isActive: true } as const;
 await db.$transaction([
   db.user.upsert({ where: { email }, create: { email, ...data }, update: data }),
@@ -27,5 +33,7 @@ await db.$transaction([
   db.session.deleteMany({ where: { user: { email } } }),
 ]);
 await db.$disconnect();
-console.log(`Conta de administrador pronta: ${email}`);
-if (!chosen) console.log(`Senha (não será mostrada de novo): ${password}`);
+console.log(`${existing ? "Senha redefinida" : "Conta criada"}: ${email}`);
+console.log(
+  chosen ? "Senha: a de ADMIN_PASSWORD." : `Senha (não será mostrada de novo): ${password}`,
+);

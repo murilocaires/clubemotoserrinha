@@ -117,7 +117,7 @@ function dateBlock(
   { startDate, endDate }: { startDate: Date; endDate: Date },
   today: string,
 ): string | null {
-  if (action === "confirm" && fromDatabaseDate(endDate) <= today) {
+  if ((action === "confirm" || action === "swap") && fromDatabaseDate(endDate) <= today) {
     return "O período deste pedido já passou.";
   }
   if (action === "pickUp") {
@@ -161,7 +161,7 @@ export async function getBooking(
     return allowed && !dateBlock(action, row, today) ? [action] : [];
   });
   const [freeBikes, logs] = await Promise.all([
-    actions.includes("confirm")
+    actions.includes("confirm") || actions.includes("swap")
       ? db.bike.findMany({
           where: { modelId, ...freeBikeWhere(row, today, id) },
           select: { id: true, plate: true },
@@ -230,16 +230,24 @@ export async function changeBooking(
   const today = todayInBahia(now);
   try {
     return await db.$transaction(async (tx) => {
+      // Trava o pedido antes de ler: ações simultâneas passam uma por vez e cada uma vê a anterior.
+      await tx.$queryRaw`SELECT id FROM "Booking" WHERE id = ${id}::uuid FOR UPDATE`;
       const booking = await tx.booking.findUnique({
         where: { id },
         select: { status: true, modelId: true, bikeId: true, startDate: true, endDate: true },
       });
       if (!booking) throw notFound();
+      if (!(from as readonly BookingStatus[]).includes(booking.status)) {
+        throw new HttpError(409, "CONFLICT", "Este pedido já mudou de situação. Confira de novo.");
+      }
       const block = dateBlock(change.action, booking, today);
       if (block) throw new HttpError(409, "CONFLICT", block);
 
       let { bikeId } = booking;
-      if (change.action === "confirm") {
+      if ("bikeId" in change) {
+        if (change.bikeId === bikeId) {
+          throw new HttpError(409, "CONFLICT", "A reserva já está com esta moto.");
+        }
         // Trava a unidade: quem a põe em manutenção ao mesmo tempo espera.
         await tx.$queryRaw`SELECT id FROM "Bike" WHERE id = ${change.bikeId}::uuid FOR UPDATE`;
         const where = { ...freeBikeWhere(booking, today, id), modelId: booking.modelId };
@@ -247,27 +255,23 @@ export async function changeBooking(
         if (!free) throw bikeTaken();
         bikeId = free.id;
       }
-
-      // O estado de origem vai no `where`: de duas ações simultâneas, só uma encontra a linha.
-      const { count } = await tx.booking.updateMany({
-        where: { id, status: { in: [...from] } },
-        data: { status: to, bikeId },
-      });
-      if (count === 0) {
-        throw new HttpError(409, "CONFLICT", "Este pedido já mudou de situação. Confira de novo.");
+      const bike = bikeId ? await tx.bike.findUnique({ where: { id: bikeId } }) : null;
+      if (change.action === "pickUp" && bike?.status !== "AVAILABLE") {
+        throw new HttpError(
+          409,
+          "BIKE_UNAVAILABLE",
+          "Esta moto está em manutenção. Troque a moto da reserva para entregar.",
+        );
       }
-      const bike = bikeId && (await tx.bike.findUnique({ where: { id: bikeId } }));
+
+      await tx.booking.update({ where: { id }, data: { status: to, bikeId } });
       await tx.auditLog.create({
         data: {
           userId,
           action: change.action,
           entity: "BOOKING",
           entityId: id,
-          changes: {
-            before: booking.status,
-            status: to,
-            plate: bike ? bike.plate : null,
-          },
+          changes: { before: booking.status, status: to, plate: bike ? bike.plate : null },
           createdAt: now,
         },
       });

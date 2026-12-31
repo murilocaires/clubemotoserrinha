@@ -1,24 +1,6 @@
 import { randomUUID } from "node:crypto";
-import type { Page } from "@playwright/test";
+import { panel, signIn } from "./panel.ts";
 import { day, expect, expectNoSideScroll, test } from "./support.ts";
-
-const panel = (page: Page) => ({
-  email: page.getByLabel("E-mail"),
-  password: page.getByLabel("Senha"),
-  signIn: page.getByRole("button", { name: "Entrar" }),
-  button: (name: string) => page.getByRole("button", { name, exact: true }),
-  heading: (name: string | RegExp) => page.getByRole("heading", { name }),
-  main: page.getByRole("main"),
-});
-
-async function signIn(page: Page, { email, password }: { email: string; password: string }) {
-  const screen = panel(page);
-  await page.goto("/entrar");
-  await screen.email.fill(email);
-  await screen.password.fill(password);
-  await screen.signIn.click();
-  await expect(page).toHaveURL(/\/admin$/);
-}
 
 test("sem entrar, o painel leva para a tela de login", async ({ page }) => {
   for (const path of ["/admin", "/admin/pedidos", `/admin/pedidos/${randomUUID()}`]) {
@@ -72,7 +54,10 @@ test("confirma, entrega e recebe a moto de um pedido", async ({ page, admin, cre
 
   await screen.main.getByRole("radio").last().check();
   await screen.button("Confirmar reserva").click();
-  await expect(page.getByText("Reserva confirmada. Avise o cliente")).toBeVisible();
+  const done = page.getByText("Reserva confirmada. Avise o cliente");
+  await expect(done).toBeVisible();
+  // O botão usado sumiu: o foco fica no aviso, não volta ao topo da página.
+  await expect(page.locator("[aria-live]:focus")).toContainText("Reserva confirmada");
   await expect(page.getByRole("link", { name: "Abrir conversa no WhatsApp" })).toHaveAttribute(
     "href",
     /^https:\/\/wa\.me\/55\d{11}\?text=.*confirmada/,
@@ -87,11 +72,42 @@ test("confirma, entrega e recebe a moto de um pedido", async ({ page, admin, cre
 
   await screen.button("Registrar devolução").click();
   await screen.button("Voltar").click();
+  await expect(screen.button("Registrar devolução")).toBeFocused();
   await screen.button("Registrar devolução").click();
   await screen.button("Registrar devolução").click();
   await expect(page.getByText("A moto está livre.")).toBeVisible();
   await expect(page.getByText("Não há mais nada a fazer")).toBeVisible();
   await expect(screen.main.getByRole("listitem").filter({ hasText: "Equipe" })).toHaveCount(3);
+});
+
+test("troca a moto da reserva quantas vezes precisar", async ({ page, admin, createModel }) => {
+  const model = await createModel({ units: 2 });
+  const { id } = await model.request(day(2), day(7));
+  await signIn(page, admin);
+  await page.goto(`/admin/pedidos/${id}`);
+  const screen = panel(page);
+  await screen.button("Confirmar reserva").click();
+  const history = screen.main.getByRole("listitem").filter({ hasText: "Equipe" });
+  await expect(history).toHaveCount(1);
+  for (const total of [2, 3]) {
+    await screen.main.getByRole("group").locator("summary").click();
+    await screen.button("Trocar a moto").click();
+    await expect(history).toHaveCount(total);
+  }
+  const plates = await history.allInnerTexts();
+  expect(plates.map((text) => /E2E\w+/.exec(text)?.[0]?.at(-1))).toEqual(["0", "1", "0"]);
+});
+
+test("girar o tablet com o menu aberto não trava a página", async ({ page, admin }, {
+  project,
+}) => {
+  test.skip(project.name === "celular", "Só muda de menu em tela grande.");
+  await signIn(page, admin);
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await page.getByRole("button", { name: "Abrir menu" }).click();
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await page.getByRole("link", { name: "Frota" }).click();
+  await expect(page).toHaveURL(/\/admin\/frota$/);
 });
 
 test("sem moto livre avisa e deixa recusar", async ({ page, admin, createModel }) => {

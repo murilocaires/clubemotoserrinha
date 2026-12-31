@@ -27,6 +27,17 @@ model BikeModel {
   updatedAt    DateTime  @updatedAt @db.Timestamptz
   bikes        Bike[]
   bookings     Booking[]
+  photo        Photo?
+}
+
+/// Foto enviada pelo painel, já em WebP (ADR 0003). Trocar a foto cria outro id, e por isso
+/// `imageUrl` pode ficar em cache para sempre.
+model Photo {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  modelId   String    @unique @db.Uuid
+  model     BikeModel @relation(fields: [modelId], references: [id], onDelete: Cascade)
+  data      Bytes
+  createdAt DateTime  @default(now()) @db.Timestamptz
 }
 
 enum BikeStatus {

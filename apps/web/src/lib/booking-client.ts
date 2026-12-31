@@ -44,7 +44,7 @@ export async function checkAvailability(
 ): Promise<AvailabilityResult> {
   try {
     const url = `/api/bike-models/${slug}/availability?${new URLSearchParams(period)}`;
-    const { response, body } = await request(url, {}, cancel);
+    const { response, body } = await request(url, {}, { cancel });
     if (response.ok) {
       return { kind: availabilitySchema.parse(body).available ? "available" : "unavailable" };
     }

@@ -13,10 +13,10 @@ export const bikeModelSchema = z.object({
   category: z.string().nullable(),
   /** Frase curta do cartão. */
   tagline: z.string().nullable(),
-  /** Arquivo do próprio site. A F2 define onde ficam as fotos enviadas pelo painel. */
+  /** Sempre do próprio site: foto enviada pelo painel ou arquivo dos exemplos. */
   imageUrl: z
     .string()
-    .regex(/^\/images\/[\w-]+\.(?:jpg|png|webp)$/)
+    .regex(/^\/(?:fotos\/[0-9a-f-]{36}|images\/[\w-]+\.(?:jpg|png|webp))$/)
     .nullable(),
   ...rateCardSchema.shape,
 });

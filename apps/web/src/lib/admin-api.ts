@@ -1,8 +1,10 @@
 import "server-only";
 import {
+  adminBikeModelSchema,
   adminBookingDetailSchema,
   adminOverviewSchema,
   type BookingStatus,
+  listAdminBikeModelsSchema,
   listAdminBookingsSchema,
   type SessionUser,
   sessionUserSchema,
@@ -56,10 +58,17 @@ export async function listBookings({ status, page }: { status?: BookingStatus; p
   return listAdminBookingsSchema.parse(await (await read(`/admin/bookings?${query}`)).json());
 }
 
-/** `null` quando o pedido não existe. Metadados e página dividem a mesma busca. */
-export const getBooking = cache(async (id: string) => {
-  if (!z.uuid().safeParse(id).success) return null;
-  const response = await read(`/admin/bookings/${id}`);
-  if (response.status === 404) return null;
-  return adminBookingDetailSchema.parse(await response.json());
-});
+/** `null` quando não existe. Metadados e página dividem a mesma busca. */
+const findById = <T>(resource: string, schema: z.ZodType<T>) =>
+  cache(async (id: string): Promise<T | null> => {
+    if (!z.uuid().safeParse(id).success) return null;
+    const response = await read(`/admin/${resource}/${id}`);
+    if (response.status === 404) return null;
+    return schema.parse(await response.json());
+  });
+
+export const getBooking = findById("bookings", adminBookingDetailSchema);
+export const getFleetModel = findById("bike-models", adminBikeModelSchema);
+
+export const listFleet = async (page: number) =>
+  listAdminBikeModelsSchema.parse(await (await read(`/admin/bike-models?page=${page}`)).json());

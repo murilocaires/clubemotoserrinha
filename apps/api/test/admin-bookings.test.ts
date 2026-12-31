@@ -56,7 +56,7 @@ test("confirma, entrega e recebe, com histórico de quem fez e sem dado do clien
   const confirmed = await change(id, { action: "confirm", bikeId });
   expect(confirmed.json()).toMatchObject({
     status: "CONFIRMED",
-    actions: ["confirm", "cancel", "pickUp"],
+    actions: ["swap", "cancel", "pickUp"],
   });
   expect((await change(id, { action: "pickUp" })).json()).toMatchObject({ actions: ["return"] });
   const done: AdminBookingDetail = (await change(id, { action: "return" })).json();
@@ -131,7 +131,8 @@ test("troca a unidade de uma reserva confirmada e libera a anterior", async () =
   expect(detail.freeBikes.filter(({ isCurrent }) => isCurrent)).toHaveLength(1);
   expect(detail.freeBikes).toHaveLength(2);
 
-  expect((await change(id, { action: "confirm", bikeId: second })).statusCode).toBe(200);
+  expect((await change(id, { action: "swap", bikeId: first })).statusCode).toBe(409);
+  expect((await change(id, { action: "swap", bikeId: second })).statusCode).toBe(200);
   const next = await book();
   expect((await change(next.id, { action: "confirm", bikeId: first })).statusCode).toBe(200);
 });
@@ -186,6 +187,10 @@ test("devolução prevista para hoje não é atraso e a unidade segue livre para
   expect((await get(`/admin/bookings/${due.id}`)).json()).toMatchObject({ isLate: false });
   const future = await book({ startDate: day("2027-03-11"), endDate: day("2027-03-16") });
   expect((await get(`/admin/bookings/${future.id}`)).json().freeBikes).toHaveLength(1);
+  // Volta hoje e sai hoje (RP-01): dá para confirmar, mas só entregar depois de receber.
+  const today = await book();
+  await change(today.id, { action: "confirm", bikeId });
+  expect((await change(today.id, { action: "pickUp" })).statusCode).toBe(409);
 });
 
 test("lista por situação, com total e página", async () => {
@@ -201,17 +206,50 @@ test("lista por situação, com total e página", async () => {
 });
 
 test("o início conta retiradas e devoluções vencidas junto com as de hoje", async () => {
-  const count = async () => (await get("/admin/overview")).json().counts;
-  const { bikes, book } = await setup(3);
-  const [a = "", b = "", c = ""] = bikes;
-  const past = { startDate: day("2027-03-01"), endDate: day("2027-03-05") };
-  const before = await count();
-  await book({ status: "ACTIVE", bikeId: a, ...past, dailies: 5 });
-  await book({ status: "CONFIRMED", bikeId: b });
-  await book({ status: "ACTIVE", bikeId: c });
-  const after = await count();
-  // Os testes deste arquivo rodam em ordem, então ninguém mais mexe nestes números no meio.
-  expect(after.returnsToday - before.returnsToday).toBe(1);
-  expect(after.pickUpsToday - before.pickUpsToday).toBe(1);
-  expect(after.active - before.active).toBe(2);
+  // Um "hoje" que nenhum outro teste usa: as contagens são do banco inteiro.
+  const past = await testApp({ db, now: () => new Date("2001-03-10T12:00:00Z") });
+  const { bikes, book } = await setup(4);
+  const period = (start: string, end: string) => ({ startDate: day(start), endDate: day(end) });
+  const rows = [
+    { status: "ACTIVE", ...period("2001-03-01", "2001-03-05") },
+    { status: "ACTIVE", ...period("2001-03-05", "2001-03-10") },
+    { status: "CONFIRMED", ...period("2001-03-09", "2001-03-12") },
+    { status: "CONFIRMED", ...period("2001-03-11", "2001-03-12") },
+  ] as const;
+  for (const [index, row] of rows.entries()) await book({ ...row, bikeId: bikes[index] ?? "" });
+  const response = await past.inject({ url: "/admin/overview", headers: { cookie: admin.cookie } });
+  await past.close();
+  expect(response.json().counts).toMatchObject({ pickUpsToday: 1, returnsToday: 2 });
+  expect(response.json().today.map(({ isLate }: { isLate: boolean }) => isLate)).toEqual([
+    true,
+    false,
+    false,
+  ]);
+});
+
+test("duas confirmações do mesmo pedido com motos diferentes: a segunda é recusada", async () => {
+  const { bikes, book } = await setup(2);
+  const { id } = await book();
+  const responses = await Promise.all(
+    bikes.map((bikeId) => change(id, { action: "confirm", bikeId })),
+  );
+  expect(responses.map((r) => r.statusCode).sort()).toEqual([200, 409]);
+  const confirmed = responses.find((r) => r.statusCode === 200)?.json();
+  expect((await get(`/admin/bookings/${id}`)).json().plate).toBe(confirmed.plate);
+  expect(await db.auditLog.count({ where: { entityId: id } })).toBe(1);
+});
+
+test("a entrega espera a troca de moto em curso e sai com a moto nova", async () => {
+  const { bikes, book } = await setup(2);
+  const [first = "", second = ""] = bikes;
+  const { id } = await book({ status: "CONFIRMED", bikeId: first });
+  let pickUp: ReturnType<typeof change> | undefined;
+  await db.$transaction(async (tx) => {
+    await tx.booking.update({ where: { id }, data: { bikeId: second } });
+    pickUp = change(id, { action: "pickUp" });
+    pickUp.then(() => {});
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  });
+  expect((await pickUp)?.statusCode).toBe(200);
+  expect(await db.booking.findUnique({ where: { id } })).toMatchObject({ bikeId: second });
 });

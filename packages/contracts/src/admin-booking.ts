@@ -14,8 +14,9 @@ export type BookingStatus = z.infer<typeof bookingStatusSchema>;
 
 /** De quais estados cada ação parte e aonde chega (RP-06). Única fonte para api e tela. */
 export const BOOKING_ACTIONS = {
-  /** Em reserva já confirmada, troca a unidade. */
-  confirm: { from: ["PENDING", "CONFIRMED"], to: "CONFIRMED" },
+  confirm: { from: ["PENDING"], to: "CONFIRMED" },
+  /** Troca a unidade de uma reserva já confirmada. */
+  swap: { from: ["CONFIRMED"], to: "CONFIRMED" },
   decline: { from: ["PENDING"], to: "DECLINED" },
   cancel: { from: ["CONFIRMED"], to: "CANCELLED" },
   pickUp: { from: ["CONFIRMED"], to: "ACTIVE" },
@@ -25,7 +26,7 @@ export type BookingAction = keyof typeof BOOKING_ACTIONS;
 
 /** POST /admin/bookings/:id/status */
 export const changeBookingSchema = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("confirm"), bikeId: z.uuid("Escolha uma moto.") }),
+  z.object({ action: z.enum(["confirm", "swap"]), bikeId: z.uuid("Escolha uma moto.") }),
   z.object({ action: z.enum(["decline", "cancel", "pickUp", "return"]) }),
 ]);
 export type ChangeBooking = z.infer<typeof changeBookingSchema>;
@@ -67,7 +68,7 @@ export const adminBookingDetailSchema = adminBookingSchema.extend({
   weeks: z.int(),
   dailies: z.int(),
   /** O que dá para fazer agora: estado e data já conferidos. */
-  actions: z.array(z.enum(["confirm", "decline", "cancel", "pickUp", "return"])),
+  actions: z.array(z.enum(["confirm", "swap", "decline", "cancel", "pickUp", "return"])),
   /** Unidades livres no período, só quando dá para confirmar ou trocar. Inclui a atual. */
   freeBikes: z.array(z.object({ id: z.uuid(), plate: z.string(), isCurrent: z.boolean() })),
   history: z.array(

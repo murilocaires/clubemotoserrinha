@@ -19,9 +19,9 @@
 - [ ] CA-11 **Uso.** Funciona em 360px e só com teclado; trata carregando, vazio, erro e sucesso.
 
 ## Plano técnico
-- **Sessão:** token aleatório no cookie `HttpOnly`, `SameSite=Lax` e, em produção, `Secure`; o banco guarda só o SHA-256 dele. A web repassa o cookie à api e recusa escrita vinda de outra origem.
+- **Sessão:** token aleatório no cookie `HttpOnly`, `SameSite=Lax` e, fora do desenvolvimento, `Secure` com prefixo `__Host-`; o banco guarda só o SHA-256 dele. A web repassa o cookie à api e recusa escrita vinda de outra origem.
 - **Senha:** Argon2id. A primeira conta nasce de `pnpm admin:create`, que também redefine a senha e derruba as sessões.
-- **Mudança de estado:** uma rota só, `POST /admin/bookings/:id/status`, com a tabela de transições em um lugar. A troca exige o estado de origem dentro da transação; `Booking_no_overlap` e o índice de uma locação em andamento por unidade são a garantia final.
+- **Mudança de estado:** uma rota só, `POST /admin/bookings/:id/status`, com a tabela de transições em um lugar. O pedido é travado antes de ler, então ações simultâneas passam uma por vez; `Booking_no_overlap` e o índice de uma locação em andamento por unidade são a garantia final.
 - **Telas:** `/entrar`, `/admin`, `/admin/pedidos`, `/admin/pedidos/[id]`. Tabela no desktop, cartões no celular.
 
 ## Riscos

@@ -39,7 +39,7 @@ export const authRoutes: FastifyPluginAsyncZod<Dependencies> = async (
     "/auth/logout",
     { config: { access: "public" }, schema: { response: { 204: z.null() } } },
     async (request, reply) => {
-      const token = readToken(request.headers.cookie);
+      const token = readToken(request.headers.cookie, secureCookies);
       if (token) await deleteSession(db, token);
       return reply.header("set-cookie", sessionCookie(null, secureCookies)).status(204).send(null);
     },

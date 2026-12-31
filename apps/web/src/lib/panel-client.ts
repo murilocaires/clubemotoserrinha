@@ -1,25 +1,36 @@
-import { type ChangeBooking, errorSchema, type Login } from "@clube/contracts";
+import {
+  adminBikeModelSchema,
+  type BikeStatus,
+  type ChangeBooking,
+  errorSchema,
+  type Login,
+  type saveBikeModelSchema,
+} from "@clube/contracts";
+import type { z } from "zod";
 import { panel } from "@/content/panel";
 import { request } from "./request";
 
 export type WriteResult =
-  | { kind: "done" }
+  | { kind: "done"; body: unknown }
   /** A sessão acabou. Ao entrar, quer dizer e-mail ou senha errados. */
   | { kind: "unauthenticated"; message: string }
   | { kind: "refused"; message: string; fields: Record<string, string> }
   /** Sem resposta confiável: a mudança pode ter sido feita. */
   | { kind: "failed" };
 
-async function send(url: string, payload?: unknown): Promise<WriteResult> {
+type Method = "POST" | "PUT" | "DELETE";
+
+async function send(method: Method, url: string, payload?: unknown): Promise<WriteResult> {
+  const isFile = payload instanceof Blob;
+  const init: RequestInit = { method };
+  if (payload !== undefined) {
+    init.headers = { "Content-Type": isFile ? payload.type : "application/json" };
+    init.body = isFile ? payload : JSON.stringify(payload);
+  }
   try {
-    const { response, body } = await request(url, {
-      method: "POST",
-      ...(payload !== undefined && {
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      }),
-    });
-    if (response.ok) return { kind: "done" };
+    const options = isFile ? { timeoutMs: 60_000 } : {};
+    const { response, body } = await request(url, init, options);
+    if (response.ok) return { kind: "done", body };
     if (response.status >= 500) return { kind: "failed" };
     const { message = panel.errors.refused, fields = {} } = errorSchema.safeParse(body).data ?? {};
     if (response.status === 401) return { kind: "unauthenticated", message };
@@ -29,9 +40,26 @@ async function send(url: string, payload?: unknown): Promise<WriteResult> {
   }
 }
 
-export const signIn = (credentials: Login) => send("/api/auth/login", credentials);
-
-export const signOut = () => send("/api/auth/logout");
-
+export const signIn = (credentials: Login) => send("POST", "/api/auth/login", credentials);
+export const signOut = () => send("POST", "/api/auth/logout");
 export const changeBooking = (id: string, change: ChangeBooking) =>
-  send(`/api/admin/bookings/${id}/status`, change);
+  send("POST", `/api/admin/bookings/${id}/status`, change);
+
+const models = "/api/admin/bike-models";
+type ModelInput = z.input<typeof saveBikeModelSchema>;
+
+export const createModel = (input: ModelInput) => send("POST", models, input);
+export const updateModel = (id: string, input: ModelInput) => send("PUT", `${models}/${id}`, input);
+export const deleteModel = (id: string) => send("DELETE", `${models}/${id}`);
+export const setVisibility = (id: string, isActive: boolean) =>
+  send("PUT", `${models}/${id}/visibility`, { isActive });
+export const sendPhoto = (id: string, file: File) => send("POST", `${models}/${id}/photo`, file);
+export const addBike = (modelId: string, plate: string) =>
+  send("POST", `${models}/${modelId}/bikes`, { plate });
+export const setBikeStatus = (id: string, status: BikeStatus) =>
+  send("PUT", `/api/admin/bikes/${id}/status`, { status });
+export const deleteBike = (id: string) => send("DELETE", `/api/admin/bikes/${id}`);
+
+/** Id do modelo devolvido pelo cadastro. */
+export const createdId = (body: unknown): string | undefined =>
+  adminBikeModelSchema.safeParse(body).data?.id;

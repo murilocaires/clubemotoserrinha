@@ -1,8 +1,8 @@
 import { countDays, formatCalendarDate } from "@clube/contracts";
-import { ChevronLeft, MessageCircle } from "lucide-react";
+import { MessageCircle } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BackLink } from "@/components/admin/back-link";
 import { BookingActions } from "@/components/admin/booking-actions";
 import { boxClass, PanelBox } from "@/components/admin/panel-box";
 import { StatusBadge } from "@/components/admin/status-badge";
@@ -31,13 +31,7 @@ export default async function BookingPage({ params }: Props) {
 
   return (
     <>
-      <Link
-        href="/admin/pedidos"
-        className="inline-flex min-h-11 items-center gap-1 text-text-muted text-xs hover:underline"
-      >
-        <ChevronLeft aria-hidden="true" className="size-4" />
-        {text.back}
-      </Link>
+      <BackLink href="/admin/pedidos" label={text.back} />
       <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2">
         <h1 className="font-semibold text-[1.8125rem]">{text.title(booking.code)}</h1>
         <StatusBadge booking={booking} />

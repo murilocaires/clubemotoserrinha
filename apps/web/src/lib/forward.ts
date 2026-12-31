@@ -18,16 +18,20 @@ function isSameOrigin(request: Request): boolean {
  * Escrita com sessão: leva o cookie à api e traz de volta o que ela mandar gravar.
  * As outras rotas não repassam cookie nenhum.
  */
-export async function forwardWithSession(request: Request, path: string): Promise<Response> {
+export async function forwardWithSession(
+  request: Request,
+  path: string,
+  timeoutMs?: number,
+): Promise<Response> {
   if (!isSameOrigin(request)) return errorResponse(403, "FORBIDDEN", panel.errors.forbidden);
-  return forwardToApi(request, path, { withSession: true });
+  return forwardToApi(request, path, { withSession: true, ...(timeoutMs && { timeoutMs }) });
 }
 
 /** Repassa a requisição do navegador à api. Quem valida a entrada e decide é a api. */
 export async function forwardToApi(
   request: Request,
   path: string,
-  { withSession = false } = {},
+  { withSession = false, timeoutMs = TIMEOUT_MS } = {},
 ): Promise<Response> {
   const headers = new Headers();
   const ip = lastForwardedIp(request.headers.get("x-forwarded-for"));
@@ -46,7 +50,7 @@ export async function forwardToApi(
     duplex: "half",
     cache: "no-store",
     redirect: "manual",
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs),
   };
 
   try {

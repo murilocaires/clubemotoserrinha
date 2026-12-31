@@ -1,10 +1,18 @@
 "use client";
 
 import type { SessionUser } from "@clube/contracts";
-import { ArrowUpRight, ClipboardList, LayoutDashboard, LogOut, Menu, X } from "lucide-react";
+import {
+  ArrowUpRight,
+  ClipboardList,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Motorbike,
+  X,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Logo } from "@/components/site/logo";
 import { panel } from "@/content/panel";
 import { signOut } from "@/lib/panel-client";
@@ -13,6 +21,7 @@ const text = panel.menu;
 const links = [
   { href: "/admin", label: text.overview, Icon: LayoutDashboard },
   { href: "/admin/pedidos", label: text.bookings, Icon: ClipboardList },
+  { href: "/admin/frota", label: text.fleet, Icon: Motorbike },
 ] as const;
 
 const footerLink =
@@ -98,6 +107,14 @@ export function AdminMenu({ user, pendingCount }: { user: SessionUser; pendingCo
 /** Gaveta no celular. O `dialog` nativo cuida do foco preso, do Esc e do fundo. */
 export function MobileAdminMenu({ children }: { children: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);
+
+  // Ao girar o tablet a gaveta some da tela; aberta, ela ainda travaria a página inteira.
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 64rem)");
+    const close = () => dialog.current?.close();
+    desktop.addEventListener("change", close);
+    return () => desktop.removeEventListener("change", close);
+  }, []);
 
   return (
     <div className="lg:hidden">

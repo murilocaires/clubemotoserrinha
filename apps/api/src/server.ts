@@ -9,7 +9,7 @@ const app = await buildApp({
   db,
   ipHashSecret: config.IP_HASH_SECRET,
   trustedProxies: config.TRUSTED_PROXIES,
-  secureCookies: process.env.NODE_ENV === "production",
+  secureCookies: config.secureCookies,
   log: { level: config.LOG_LEVEL },
 });
 const stopCleanup = startPersonalDataCleanup(db, app.log);

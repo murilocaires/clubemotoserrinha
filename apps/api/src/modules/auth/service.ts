@@ -9,6 +9,8 @@ const WINDOW_MS = 15 * 60_000;
 export const MAX_ATTEMPTS = 5;
 export const MAX_ATTEMPTS_PER_IP = 30;
 
+const wrongCredentials = () => new HttpError(401, "UNAUTHENTICATED", "E-mail ou senha incorretos.");
+
 interface Context {
   now: Date;
   ip: string;
@@ -25,11 +27,16 @@ export async function login(
   await registerAttempt(db, { emailHash, ipHash, createdAt: now });
 
   const user = await db.user.findUnique({ where: { email, isActive: true } });
-  if (!(await verifyPassword(user?.passwordHash, password)) || !user) {
-    throw new HttpError(401, "UNAUTHENTICATED", "E-mail ou senha incorretos.");
-  }
+  if (!(await verifyPassword(user?.passwordHash, password)) || !user) throw wrongCredentials();
   await db.loginAttempt.deleteMany({ where: { emailHash, ipHash } });
-  const token = await createSession(db, user.id, now);
+  const token = await db.$transaction(async (tx) => {
+    // A senha pode ter sido redefinida durante a conferência: aí esta sessão não pode nascer.
+    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${user.id}::uuid FOR UPDATE`;
+    const { id, passwordHash } = user;
+    const current = await tx.user.findUnique({ where: { id, passwordHash, isActive: true } });
+    if (!current) throw wrongCredentials();
+    return createSession(tx, id, now);
+  });
   return { user, token };
 }
 

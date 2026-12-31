@@ -2,8 +2,8 @@ import { type BookingStatus, PAGE_SIZE } from "@clube/contracts";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BookingList } from "@/components/admin/booking-list";
+import { Pagination, readPage } from "@/components/admin/pagination";
 import { Empty } from "@/components/admin/panel-box";
-import { buttonVariants } from "@/components/ui/button";
 import { panel } from "@/content/panel";
 import { listBookings } from "@/lib/admin-api";
 
@@ -29,7 +29,7 @@ function listUrl(slug: string | undefined, page = 1): string {
 export default async function BookingsPage({ searchParams }: PageProps<"/admin/pedidos">) {
   const { situacao, pagina } = await searchParams;
   const filter = FILTERS.find(({ slug }) => slug === situacao);
-  const page = Math.min(Math.max(Math.trunc(Number(pagina)) || 1, 1), 10_000);
+  const page = readPage(pagina);
   const { items, total } = await listBookings({ ...(filter && { status: filter.status }), page });
   const pages = Math.max(Math.ceil(total / PAGE_SIZE), 1);
 
@@ -61,31 +61,7 @@ export default async function BookingsPage({ searchParams }: PageProps<"/admin/p
 
       {items.length > 0 ? <BookingList bookings={items} /> : <Empty {...text.empty} />}
 
-      {(pages > 1 || page > pages) && (
-        <nav
-          aria-label={text.pages}
-          className="mt-5 flex flex-wrap items-center justify-between gap-3 text-sm"
-        >
-          {page > 1 ? (
-            <Link
-              href={listUrl(filter?.slug, Math.min(page - 1, pages))}
-              className={buttonVariants.secondary}
-            >
-              {text.previous}
-            </Link>
-          ) : (
-            <span />
-          )}
-          <span className="text-text-muted">{text.page(page, pages)}</span>
-          {page < pages ? (
-            <Link href={listUrl(filter?.slug, page + 1)} className={buttonVariants.secondary}>
-              {text.next}
-            </Link>
-          ) : (
-            <span />
-          )}
-        </nav>
-      )}
+      <Pagination page={page} pages={pages} urlFor={(target) => listUrl(filter?.slug, target)} />
     </>
   );
 }

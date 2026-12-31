@@ -13,7 +13,9 @@ import { adminBookingRoutes } from "./modules/admin-bookings/routes.ts";
 import { authRoutes } from "./modules/auth/routes.ts";
 import { bookingRoutes } from "./modules/bookings/routes.ts";
 import { catalogRoutes } from "./modules/catalog/routes.ts";
+import { fleetRoutes } from "./modules/fleet/routes.ts";
 import { healthRoutes } from "./modules/health/routes.ts";
+import { photoRoutes } from "./modules/photos/routes.ts";
 
 export interface AppDependencies {
   db: Database;
@@ -49,11 +51,13 @@ export async function buildApp({
   app.setNotFoundHandler(handleNotFound);
 
   await app.register(helmet);
-  await app.register(accessPlugin, { db, now });
+  await app.register(accessPlugin, { db, now, secureCookies });
   await app.register(healthRoutes, { db });
   await app.register(catalogRoutes, { db, now });
   await app.register(bookingRoutes, { db, now, ipHashSecret });
   await app.register(authRoutes, { db, now, hashSecret: ipHashSecret, secureCookies });
   await app.register(adminBookingRoutes, { db, now });
+  await app.register(fleetRoutes, { db, now });
+  await app.register(photoRoutes, { db });
   return app;
 }

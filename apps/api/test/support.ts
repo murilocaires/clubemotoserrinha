@@ -81,6 +81,6 @@ export async function createUser(db: Database, role: UserRole = "ADMIN") {
   const user = await db.user.create({
     data: { email, name: "Equipe de teste", role, passwordHash: await passwordHash },
   });
-  const [cookie = ""] = sessionCookie(await createSession(db, user.id, NOW), false).split(";");
+  const [cookie = ""] = sessionCookie(await createSession(db, user.id, NOW), true).split(";");
   return { ...user, cookie };
 }

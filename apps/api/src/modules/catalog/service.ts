@@ -79,7 +79,7 @@ export function freeBikeWhere(
             endDate: { gt: startDate },
           },
           ...(isPast
-            ? [{ status: "ACTIVE" as const, endDate: { lte: toDatabaseDate(today) } }]
+            ? [{ status: "ACTIVE" as const, endDate: { lt: toDatabaseDate(today) } }]
             : []),
         ],
       },

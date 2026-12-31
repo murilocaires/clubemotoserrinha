@@ -38,6 +38,8 @@ O site de referência (`docs/referencia/analise.md`) é só uma ideia base. Cál
 | RP-17 | Todo administrador pode tudo no painel. | Equipe pequena; papéis menores entram quando houver necessidade |
 | RP-18 | A equipe pode confirmar enquanto o período não terminou, entregar entre o dia da retirada e a véspera da devolução, e receber a qualquer momento. Devolver antes libera a moto; o valor não muda sozinho. | Reflete o balcão. Acerto de valor é conversa com o cliente até existir pagamento |
 | RP-19 | Moto não devolvida no prazo continua ocupada até voltar: não é oferecida para período que comece até hoje, e a unidade só tem uma locação em andamento. | Não se entrega moto que está na rua |
+| RP-20 | Moto com reserva confirmada ou em andamento não pode ser inativada. Pode entrar em manutenção a qualquer momento, mas não é entregue enquanto estiver nela: a equipe troca a moto da reserva. | Quebra não avisa; reserva feita não pode sumir |
+| RP-21 | Modelo com algum pedido não é excluído, só sai do site. | Preserva o histórico |
 
 ## Perguntas ao dono
 | Id | Pergunta |

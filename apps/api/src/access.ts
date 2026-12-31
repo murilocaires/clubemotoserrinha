@@ -27,24 +27,28 @@ export function currentUser(request: FastifyRequest): CurrentUser {
 const ROLE_BY_ACCESS = { admin: "ADMIN", customer: "CUSTOMER" } as const;
 
 /** Toda rota declara quem pode usá-la; sem isso a api não sobe. */
-export const accessPlugin = fp<{ db: Database; now: () => Date }>(async (app, { db, now }) => {
-  app.decorateRequest("user", null);
-  app.addHook("onRoute", (route) => {
-    if (!route.config?.access) {
-      throw new Error(`Rota ${route.method} ${route.url} sem política de acesso (config.access).`);
-    }
-  });
-  app.addHook("onRequest", async (request, reply) => {
-    const { access } = request.routeOptions.config;
-    if (request.is404 || access === "public") return;
+export const accessPlugin = fp<{ db: Database; now: () => Date; secureCookies: boolean }>(
+  async (app, { db, now, secureCookies }) => {
+    app.decorateRequest("user", null);
+    app.addHook("onRoute", (route) => {
+      if (!route.config?.access) {
+        throw new Error(
+          `Rota ${route.method} ${route.url} sem política de acesso (config.access).`,
+        );
+      }
+    });
+    app.addHook("onRequest", async (request, reply) => {
+      const { access } = request.routeOptions.config;
+      if (request.is404 || access === "public") return;
 
-    reply.header("cache-control", "no-store");
-    const token = readToken(request.headers.cookie);
-    request.user = token ? await findSessionUser(db, token, now()) : null;
-    const { role } = currentUser(request);
-    if (access === "admin" || access === "customer") {
-      if (role === ROLE_BY_ACCESS[access]) return;
-      throw new HttpError(403, "FORBIDDEN", "Sua conta não tem acesso a esta área.");
-    }
-  });
-});
+      reply.header("cache-control", "no-store");
+      const token = readToken(request.headers.cookie, secureCookies);
+      request.user = token ? await findSessionUser(db, token, now()) : null;
+      const { role } = currentUser(request);
+      if (access === "admin" || access === "customer") {
+        if (role === ROLE_BY_ACCESS[access]) return;
+        throw new HttpError(403, "FORBIDDEN", "Sua conta não tem acesso a esta área.");
+      }
+    });
+  },
+);
