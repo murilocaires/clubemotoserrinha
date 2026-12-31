@@ -71,6 +71,8 @@ export const adminBookingDetailSchema = adminBookingSchema.extend({
   actions: z.array(z.enum(["confirm", "swap", "decline", "cancel", "pickUp", "return"])),
   /** Unidades livres no período, só quando dá para confirmar ou trocar. Inclui a atual. */
   freeBikes: z.array(z.object({ id: z.uuid(), plate: z.string(), isCurrent: z.boolean() })),
+  /** Outros do mesmo WhatsApp, do mais recente ao mais antigo. */
+  otherBookings: z.array(adminBookingSchema),
   history: z.array(
     z.object({
       id: z.uuid(),

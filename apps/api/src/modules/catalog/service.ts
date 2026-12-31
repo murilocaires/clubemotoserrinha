@@ -23,6 +23,8 @@ const catalogFields = {
   monthlyCents: true,
 } as const;
 
+export const modelNotFound = () => new HttpError(404, "NOT_FOUND", "Moto não encontrada.");
+
 export async function listBikeModels(
   db: Database,
   { page, pageSize }: { page: number; pageSize: number },
@@ -48,7 +50,7 @@ export async function getBikeModel(
     where: { ...visible, slug },
     select: { id: true, ...catalogFields },
   });
-  if (!model) throw new HttpError(404, "NOT_FOUND", "Moto não encontrada.");
+  if (!model) throw modelNotFound();
   return model;
 }
 

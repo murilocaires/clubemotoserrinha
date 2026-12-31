@@ -33,7 +33,7 @@ const listFields = {
 type Row = Prisma.BookingGetPayload<{ select: typeof listFields }>;
 
 /** Devolver no próprio dia combinado não é atraso. */
-const isLate = (status: BookingStatus, endDate: string, today: string) =>
+export const isLate = (status: BookingStatus, endDate: string, today: string) =>
   status === "ACTIVE" && endDate < today;
 
 function toAdminBooking(row: Row, today: string): AdminBooking {
@@ -160,12 +160,20 @@ export async function getBooking(
     const allowed = (from as readonly BookingStatus[]).includes(row.status);
     return allowed && !dateBlock(action, row, today) ? [action] : [];
   });
-  const [freeBikes, logs] = await Promise.all([
+  const [freeBikes, others, logs] = await Promise.all([
     actions.includes("confirm") || actions.includes("swap")
       ? db.bike.findMany({
           where: { modelId, ...freeBikeWhere(row, today, id) },
           select: { id: true, plate: true },
           orderBy: { plate: "asc" },
+        })
+      : [],
+    row.customerPhone
+      ? db.booking.findMany({
+          where: { customerPhone: row.customerPhone, id: { not: id } },
+          select: listFields,
+          orderBy: orderFor(),
+          take: 10,
         })
       : [],
     db.auditLog.findMany({
@@ -183,6 +191,7 @@ export async function getBooking(
     dailies,
     actions,
     freeBikes: freeBikes.map((bike) => ({ ...bike, isCurrent: bike.id === bikeId })),
+    otherBookings: others.map((other) => toAdminBooking(other, today)),
     history: logs.map((log) => ({
       id: log.id,
       ...auditChangesSchema.parse(log.changes),

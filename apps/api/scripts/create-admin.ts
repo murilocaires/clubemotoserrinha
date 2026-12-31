@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
-import { loginSchema } from "@clube/contracts";
+import { loginSchema, MIN_PASSWORD_LENGTH } from "@clube/contracts";
 import { createDatabase } from "@clube/db";
-import { hashPassword, MIN_PASSWORD_LENGTH } from "../src/modules/auth/password.ts";
+import { hashPassword } from "../src/modules/auth/password.ts";
 
 const [emailArgument, nameArgument] = process.argv.slice(2);
 const email = loginSchema.shape.email.safeParse(emailArgument).data;

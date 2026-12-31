@@ -7,10 +7,15 @@ import {
   countDays,
   quoteRental,
 } from "@clube/contracts";
-import { type Database, type DatabaseClient, isUniqueViolation } from "@clube/db";
+import {
+  type Database,
+  type DatabaseClient,
+  isMissingReference,
+  isUniqueViolation,
+} from "@clube/db";
 import { fromDatabaseDate, toDatabaseDate } from "../../dates.ts";
 import { HttpError } from "../../errors.ts";
-import { assertValidPeriod, getBikeModel, isAvailable } from "../catalog/service.ts";
+import { assertValidPeriod, getBikeModel, isAvailable, modelNotFound } from "../catalog/service.ts";
 import { MAX_BOOKINGS_PER_IP, MAX_BOOKINGS_PER_PHONE, retryAfter } from "./limits.ts";
 
 interface Context {
@@ -27,6 +32,7 @@ export async function createBooking(
   try {
     return await attempt();
   } catch (error) {
+    if (isMissingReference(error)) throw modelNotFound();
     if (!isUniqueViolation(error)) throw error;
     // Outro telefone usou a mesma chave ao mesmo tempo, ou o código sorteado já existia.
     // Na segunda vez a chave já gravada aparece na consulta, ou outro código é sorteado.

@@ -1,17 +1,15 @@
-import type {
-  AdminBike,
-  AdminBikeModel,
-  BikeStatus,
-  BookingStatus,
-  SaveBikeModel,
-} from "@clube/contracts";
+import type { AdminBike, AdminBikeModel, BikeStatus, SaveBikeModel } from "@clube/contracts";
 import { PAGE_SIZE } from "@clube/contracts";
 import { type Database, type DatabaseClient, isUniqueViolation, type Prisma } from "@clube/db";
 import { HttpError } from "../../errors.ts";
+import { modelNotFound } from "../catalog/service.ts";
 import { toWebp } from "../photos/process.ts";
 
-const isOpen = ({ status }: { status: BookingStatus }) =>
-  status === "CONFIRMED" || status === "ACTIVE";
+/** O total diz se dá para excluir; as abertas, se dá para inativar. O histórico não é carregado. */
+const bookingCounts = {
+  bookings: { where: { status: { in: ["CONFIRMED", "ACTIVE"] } }, select: { id: true } },
+  _count: { select: { bookings: true } },
+} satisfies Prisma.BikeSelect;
 
 const modelFields = {
   id: true,
@@ -29,7 +27,7 @@ const modelFields = {
       id: true,
       plate: true,
       status: true,
-      bookings: { select: { status: true } },
+      ...bookingCounts,
     },
     orderBy: { plate: "asc" },
   },
@@ -42,15 +40,13 @@ const toAdminModel = ({ _count, bikes, ...model }: Row): AdminBikeModel => ({
   ...model,
   hasBookings: _count.bookings > 0,
   bikes: bikes.map(
-    ({ bookings, ...bike }): AdminBike => ({
+    ({ bookings, _count, ...bike }): AdminBike => ({
       ...bike,
-      openBookings: bookings.filter(isOpen).length,
-      canDelete: bookings.length === 0,
+      openBookings: bookings.length,
+      canDelete: _count.bookings === 0,
     }),
   ),
 });
-
-const modelNotFound = () => new HttpError(404, "NOT_FOUND", "Moto não encontrada.");
 
 interface Author {
   userId: string;
@@ -221,7 +217,7 @@ async function lockBike(tx: DatabaseClient, id: string) {
   await tx.$queryRaw`SELECT id FROM "Bike" WHERE id = ${id}::uuid FOR UPDATE`;
   const bike = await tx.bike.findUnique({
     where: { id },
-    select: { modelId: true, plate: true, status: true, bookings: { select: { status: true } } },
+    select: { modelId: true, plate: true, status: true, ...bookingCounts },
   });
   if (!bike) throw modelNotFound();
   return bike;
@@ -235,7 +231,7 @@ export async function setBikeStatus(
 ): Promise<AdminBikeModel> {
   return db.$transaction(async (tx) => {
     const bike = await lockBike(tx, id);
-    if (status === "INACTIVE" && bike.bookings.some(isOpen)) {
+    if (status === "INACTIVE" && bike.bookings.length > 0) {
       throw new HttpError(
         409,
         "CONFLICT",
@@ -256,7 +252,7 @@ export async function setBikeStatus(
 export async function deleteBike(db: Database, id: string, author: Author) {
   return db.$transaction(async (tx) => {
     const bike = await lockBike(tx, id);
-    if (bike.bookings.length > 0) {
+    if (bike._count.bookings > 0) {
       throw new HttpError(
         409,
         "CONFLICT",

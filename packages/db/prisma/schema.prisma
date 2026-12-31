@@ -123,6 +123,7 @@ model AuditLog {
   createdAt DateTime @db.Timestamptz
 
   @@index([entity, entityId, createdAt])
+  @@index([createdAt])
 }
 
 /// Pedido e reserva. A migração acrescenta à mão os CHECKs e a exclusão que impede dupla locação.

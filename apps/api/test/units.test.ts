@@ -1,3 +1,4 @@
+import { databaseUrl } from "@clube/db";
 import { expect, test } from "vitest";
 import { loadConfig } from "../src/config.ts";
 import { hashIp, ipBucket } from "../src/modules/bookings/ip.ts";
@@ -42,6 +43,12 @@ test("em produção a api não sobe sem o segredo do IP nem com segredo curto", 
   expect(() => loadConfig({ NODE_ENV: "production", IP_HASH_SECRET: "curto" })).toThrow(
     /IP_HASH_SECRET/,
   );
+});
+
+test("o banco local só vale em desenvolvimento e teste declarados", () => {
+  expect(databaseUrl({ NODE_ENV: "development" })).toContain("localhost");
+  expect(() => databaseUrl({})).toThrow(/DATABASE_URL/);
+  expect(() => databaseUrl({ NODE_ENV: "production" })).toThrow(/DATABASE_URL/);
 });
 
 test("em desenvolvimento o segredo é sorteado e só o loopback é confiável", () => {

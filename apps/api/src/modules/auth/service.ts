@@ -1,9 +1,9 @@
-import type { Login } from "@clube/contracts";
+import type { ChangePassword, Login } from "@clube/contracts";
 import type { Database } from "@clube/db";
 import { HttpError } from "../../errors.ts";
 import { hashIp, hashValue } from "../bookings/ip.ts";
-import { verifyPassword } from "./password.ts";
-import { type CurrentUser, createSession } from "./session.ts";
+import { hashPassword, verifyPassword } from "./password.ts";
+import { type CurrentUser, createSession, deleteOtherSessions } from "./session.ts";
 
 const WINDOW_MS = 15 * 60_000;
 export const MAX_ATTEMPTS = 5;
@@ -38,6 +38,36 @@ export async function login(
     return createSession(tx, id, now);
   });
   return { user, token };
+}
+
+/** Derruba as outras sessões: quem trocou a senha porque ela vazou espera isso. */
+export async function changePassword(
+  db: Database,
+  { id, email }: CurrentUser,
+  { currentPassword, newPassword }: ChangePassword,
+  { now, ip, hashSecret, token }: Context & { token: string },
+): Promise<void> {
+  const ipHash = hashIp(ip, hashSecret);
+  const emailHash = hashValue(email, hashSecret);
+  await registerAttempt(db, { emailHash, ipHash, createdAt: now });
+
+  const wrongPassword = () =>
+    new HttpError(400, "INVALID_INPUT", "Confira a senha atual.", {
+      fields: { currentPassword: "A senha atual não confere." },
+    });
+  const user = await db.user.findUniqueOrThrow({ where: { id }, select: { passwordHash: true } });
+  if (!(await verifyPassword(user.passwordHash, currentPassword))) throw wrongPassword();
+  const passwordHash = await hashPassword(newPassword);
+  await db.$transaction(async (tx) => {
+    // Só vale se ninguém redefiniu a senha durante a conferência.
+    const where = { id, passwordHash: user.passwordHash };
+    const { count } = await tx.user.updateMany({ where, data: { passwordHash } });
+    if (count === 0) throw wrongPassword();
+    await deleteOtherSessions(tx, id, token);
+    const entry = { userId: id, entity: "USER", entityId: id, action: "password" };
+    await tx.auditLog.create({ data: { ...entry, changes: {}, createdAt: now } });
+  });
+  await db.loginAttempt.deleteMany({ where: { emailHash, ipHash } });
 }
 
 /** Conta antes de conferir a senha: tentativas simultâneas não passam juntas pelo limite. */

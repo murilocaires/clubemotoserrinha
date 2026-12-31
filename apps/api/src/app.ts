@@ -10,9 +10,12 @@ import { accessPlugin } from "./access.ts";
 import { handleError, handleNotFound } from "./errors.ts";
 import { loggerOptions } from "./logger.ts";
 import { adminBookingRoutes } from "./modules/admin-bookings/routes.ts";
+import { agendaRoutes } from "./modules/agenda/routes.ts";
+import { auditRoutes } from "./modules/audit/routes.ts";
 import { authRoutes } from "./modules/auth/routes.ts";
 import { bookingRoutes } from "./modules/bookings/routes.ts";
 import { catalogRoutes } from "./modules/catalog/routes.ts";
+import { customerRoutes } from "./modules/customers/routes.ts";
 import { fleetRoutes } from "./modules/fleet/routes.ts";
 import { healthRoutes } from "./modules/health/routes.ts";
 import { photoRoutes } from "./modules/photos/routes.ts";
@@ -59,5 +62,8 @@ export async function buildApp({
   await app.register(adminBookingRoutes, { db, now });
   await app.register(fleetRoutes, { db, now });
   await app.register(photoRoutes, { db });
+  await app.register(agendaRoutes, { db, now });
+  await app.register(customerRoutes, { db });
+  await app.register(auditRoutes, { db });
   return app;
 }

@@ -55,3 +55,6 @@ export async function findSessionUser(
 
 export const deleteSession = (db: Database, token: string) =>
   db.session.deleteMany({ where: { tokenHash: hashToken(token) } });
+
+export const deleteOtherSessions = (db: DatabaseClient, userId: string, token: string) =>
+  db.session.deleteMany({ where: { userId, tokenHash: { not: hashToken(token) } } });

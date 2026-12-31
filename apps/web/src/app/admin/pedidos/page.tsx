@@ -2,7 +2,7 @@ import { type BookingStatus, PAGE_SIZE } from "@clube/contracts";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BookingList } from "@/components/admin/booking-list";
-import { Pagination, readPage } from "@/components/admin/pagination";
+import { countPages, Pagination, readPage } from "@/components/admin/pagination";
 import { Empty } from "@/components/admin/panel-box";
 import { panel } from "@/content/panel";
 import { listBookings } from "@/lib/admin-api";
@@ -31,7 +31,8 @@ export default async function BookingsPage({ searchParams }: PageProps<"/admin/p
   const filter = FILTERS.find(({ slug }) => slug === situacao);
   const page = readPage(pagina);
   const { items, total } = await listBookings({ ...(filter && { status: filter.status }), page });
-  const pages = Math.max(Math.ceil(total / PAGE_SIZE), 1);
+  const urlFor = (target: number) => listUrl(filter?.slug, target);
+  const pages = countPages({ page, total, size: PAGE_SIZE }, urlFor);
 
   const tabs = [
     { slug: undefined, label: text.all },
@@ -61,7 +62,7 @@ export default async function BookingsPage({ searchParams }: PageProps<"/admin/p
 
       {items.length > 0 ? <BookingList bookings={items} /> : <Empty {...text.empty} />}
 
-      <Pagination page={page} pages={pages} urlFor={(target) => listUrl(filter?.slug, target)} />
+      <Pagination page={page} pages={pages} urlFor={urlFor} />
     </>
   );
 }

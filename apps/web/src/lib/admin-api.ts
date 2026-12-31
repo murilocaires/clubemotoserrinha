@@ -3,9 +3,11 @@ import {
   adminBikeModelSchema,
   adminBookingDetailSchema,
   adminOverviewSchema,
+  agendaSchema,
   type BookingStatus,
   listAdminBikeModelsSchema,
   listAdminBookingsSchema,
+  listAuditSchema,
   type SessionUser,
   sessionUserSchema,
 } from "@clube/contracts";
@@ -72,3 +74,11 @@ export const getFleetModel = findById("bike-models", adminBikeModelSchema);
 
 export const listFleet = async (page: number) =>
   listAdminBikeModelsSchema.parse(await (await read(`/admin/bike-models?page=${page}`)).json());
+
+export async function getAgenda(startDate: string, page: number) {
+  const query = new URLSearchParams({ startDate, page: String(page) });
+  return agendaSchema.parse(await (await read(`/admin/agenda?${query}`)).json());
+}
+
+export const listAudit = async (page: number) =>
+  listAuditSchema.parse(await (await read(`/admin/audit?page=${page}`)).json());

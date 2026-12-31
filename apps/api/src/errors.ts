@@ -10,6 +10,12 @@ const CODE_BY_STATUS: Partial<Record<number, ErrorCode>> = {
   429: "RATE_LIMITED",
 };
 
+const MESSAGE_BY_STATUS: Partial<Record<number, string>> = {
+  413: "O arquivo é grande demais.",
+  415: "Este tipo de arquivo não é aceito.",
+  429: "Muitas tentativas. Espere um pouco e tente de novo.",
+};
+
 interface ErrorDetails {
   fields?: Record<string, string>;
   rates?: RateCard;
@@ -54,10 +60,7 @@ export function handleError(
   if (error.statusCode && error.statusCode >= 400 && error.statusCode < 500) {
     return send(error.statusCode, {
       code: CODE_BY_STATUS[error.statusCode] ?? "INVALID_INPUT",
-      message:
-        error.statusCode === 429
-          ? "Muitas tentativas. Espere um pouco e tente de novo."
-          : "Não foi possível atender ao pedido.",
+      message: MESSAGE_BY_STATUS[error.statusCode] ?? "Não foi possível atender ao pedido.",
     });
   }
   request.log.error({ err: error }, "erro inesperado");

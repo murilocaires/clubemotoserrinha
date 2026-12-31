@@ -9,7 +9,7 @@ import {
   type RateCard,
   todayInBahia,
 } from "@clube/contracts";
-import { createDatabase, type Database } from "@clube/db";
+import { createDatabase, type Database, databaseUrl } from "@clube/db";
 import { test as base, expect, type Page } from "@playwright/test";
 
 export { expect };
@@ -155,11 +155,14 @@ type CreateModel = (options?: {
   rates?: Partial<RateCard>;
 }) => Promise<ExampleModel>;
 
-export const test = base.extend<{ createModel: CreateModel }, { db: Database; admin: Admin }>({
+export const test = base.extend<
+  { createModel: CreateModel; newAdmin: Admin },
+  { db: Database; admin: Admin }
+>({
   db: [
     // biome-ignore lint/correctness/noEmptyPattern: o Playwright exige a desestruturação.
     async ({}, use) => {
-      const db = createDatabase();
+      const db = createDatabase(databaseUrl({ ...process.env, NODE_ENV: "test" }));
       await use(db);
       await db.$disconnect();
     },
@@ -174,6 +177,12 @@ export const test = base.extend<{ createModel: CreateModel }, { db: Database; ad
     },
     { scope: "worker" },
   ],
+  /** Conta só deste teste, para mudar a senha sem atrapalhar os outros. */
+  newAdmin: async ({ db }, use) => {
+    const admin = await createAdmin(db);
+    await use(admin);
+    await admin.remove();
+  },
   createModel: async ({ db }, use) => {
     const created: ExampleModel[] = [];
     await use(async ({ units = 1, rates = {} } = {}) => {
@@ -211,6 +220,7 @@ export function countSubmissions(page: Page) {
 }
 
 export async function expectNoSideScroll(page: Page) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
+  // `innerWidth` cresce junto no celular emulado e esconderia o problema.
+  const width = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(width).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0);
 }

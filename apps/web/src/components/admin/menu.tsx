@@ -3,11 +3,15 @@
 import type { SessionUser } from "@clube/contracts";
 import {
   ArrowUpRight,
+  CalendarDays,
   ClipboardList,
+  History,
+  KeyRound,
   LayoutDashboard,
   LogOut,
   Menu,
   Motorbike,
+  Users,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -21,7 +25,10 @@ const text = panel.menu;
 const links = [
   { href: "/admin", label: text.overview, Icon: LayoutDashboard },
   { href: "/admin/pedidos", label: text.bookings, Icon: ClipboardList },
+  { href: "/admin/agenda", label: text.agenda, Icon: CalendarDays },
   { href: "/admin/frota", label: text.fleet, Icon: Motorbike },
+  { href: "/admin/clientes", label: text.customers, Icon: Users },
+  { href: "/admin/historico", label: text.audit, Icon: History },
 ] as const;
 
 const footerLink =
@@ -77,6 +84,10 @@ export function AdminMenu({ user, pendingCount }: { user: SessionUser; pendingCo
         <Link href="/" className={footerLink}>
           {text.site}
           <ArrowUpRight aria-hidden="true" className="size-3.5" />
+        </Link>
+        <Link href="/admin/senha" className={footerLink}>
+          {text.account}
+          <KeyRound aria-hidden="true" className="size-3.5" />
         </Link>
         <button type="button" onClick={leave} className={footerLink}>
           {exit === "sending" ? text.signingOut : text.signOut}

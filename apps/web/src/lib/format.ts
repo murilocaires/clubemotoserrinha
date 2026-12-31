@@ -22,3 +22,9 @@ const longDate = new Intl.DateTimeFormat("pt-BR", {
 
 /** "quarta-feira, 10 de março" */
 export const formatLongDate = (date: string): string => longDate.format(new Date(`${date}T00:00Z`));
+
+const weekday = new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC", weekday: "short" });
+
+/** "qua" */
+export const formatWeekday = (date: string): string =>
+  weekday.format(new Date(`${date}T00:00Z`)).replace(".", "");

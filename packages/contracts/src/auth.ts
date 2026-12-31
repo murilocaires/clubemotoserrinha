@@ -10,6 +10,18 @@ export const loginSchema = z.object({
 });
 export type Login = z.output<typeof loginSchema>;
 
+export const MIN_PASSWORD_LENGTH = 12;
+
+/** POST /auth/password */
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, "Digite a senha atual.").max(200),
+  newPassword: z
+    .string()
+    .min(MIN_PASSWORD_LENGTH, `Use pelo menos ${MIN_PASSWORD_LENGTH} caracteres.`)
+    .max(200),
+});
+export type ChangePassword = z.output<typeof changePasswordSchema>;
+
 /** Resposta de POST /auth/login e GET /auth/me. */
 export const sessionUserSchema = z.object({
   name: z.string(),

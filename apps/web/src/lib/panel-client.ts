@@ -2,6 +2,7 @@ import {
   adminBikeModelSchema,
   type BikeStatus,
   type ChangeBooking,
+  type ChangePassword,
   errorSchema,
   type Login,
   type saveBikeModelSchema,
@@ -42,6 +43,10 @@ async function send(method: Method, url: string, payload?: unknown): Promise<Wri
 
 export const signIn = (credentials: Login) => send("POST", "/api/auth/login", credentials);
 export const signOut = () => send("POST", "/api/auth/logout");
+export const changePassword = (passwords: ChangePassword) =>
+  send("POST", "/api/auth/password", passwords);
+export const searchCustomers = (search: string, page: number) =>
+  send("POST", "/api/admin/customers/search", { search, page });
 export const changeBooking = (id: string, change: ChangeBooking) =>
   send("POST", `/api/admin/bookings/${id}/status`, change);
 

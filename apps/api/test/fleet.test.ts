@@ -3,6 +3,7 @@ import type { AdminBikeModel, SaveBikeModel } from "@clube/contracts";
 import { createDatabase } from "@clube/db";
 import sharp from "sharp";
 import { afterAll, expect, test } from "vitest";
+import { toWebp } from "../src/modules/photos/process.ts";
 import { TEST_DATABASE_URL } from "./database.ts";
 import { bookingRow, createModel, createUser, testApp } from "./support.ts";
 
@@ -198,4 +199,12 @@ test.each([
   const response = await call("POST", `/admin/bike-models/${model.id}/photo`, file, type);
   expect(response.statusCode).toBe(status);
   expect(await db.photo.count({ where: { modelId: model.id } })).toBe(0);
+});
+
+test("JPEG progressivo enorme é recusado antes de ocupar a memória", async () => {
+  const blank = { width: 6000, height: 5000, channels: 3, background: "#fff" } as const;
+  const file = await sharp({ create: blank }).jpeg({ progressive: true }).toBuffer();
+  await expect(toWebp(file)).rejects.toThrow(/menor/);
+  const small = await sharp({ create: { ...blank, width: 600 } }).jpeg({ progressive: true });
+  expect((await toWebp(await small.toBuffer())).byteLength).toBeGreaterThan(0);
 });

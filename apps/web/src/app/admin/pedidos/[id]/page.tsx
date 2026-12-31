@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BackLink } from "@/components/admin/back-link";
 import { BookingActions } from "@/components/admin/booking-actions";
+import { BookingList } from "@/components/admin/booking-list";
 import { boxClass, PanelBox } from "@/components/admin/panel-box";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -105,6 +106,14 @@ export default async function BookingPage({ params }: Props) {
           </ol>
         </PanelBox>
       </div>
+
+      {booking.otherBookings.length > 0 && (
+        <div className="mt-7">
+          <PanelBox title={text.otherBookings}>
+            <BookingList bookings={booking.otherBookings} />
+          </PanelBox>
+        </div>
+      )}
     </>
   );
 }

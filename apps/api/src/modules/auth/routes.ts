@@ -1,9 +1,14 @@
-import { errorSchema, loginSchema, sessionUserSchema } from "@clube/contracts";
+import {
+  changePasswordSchema,
+  errorSchema,
+  loginSchema,
+  sessionUserSchema,
+} from "@clube/contracts";
 import type { Database } from "@clube/db";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { currentUser } from "../../access.ts";
-import { login } from "./service.ts";
+import { changePassword, login } from "./service.ts";
 import { deleteSession, readToken, sessionCookie } from "./session.ts";
 
 interface Dependencies {
@@ -52,5 +57,22 @@ export const authRoutes: FastifyPluginAsyncZod<Dependencies> = async (
       schema: { response: { 200: sessionUserSchema, 401: errorSchema } },
     },
     async (request) => currentUser(request),
+  );
+
+  app.post(
+    "/auth/password",
+    {
+      config: { access: "authenticated" },
+      schema: {
+        body: changePasswordSchema,
+        response: { 204: z.null(), 400: errorSchema, 401: errorSchema, 429: errorSchema },
+      },
+    },
+    async (request, reply) => {
+      const token = readToken(request.headers.cookie, secureCookies) ?? "";
+      const context = { now: now(), ip: request.ip, hashSecret, token };
+      await changePassword(db, currentUser(request), request.body, context);
+      return reply.status(204).send(null);
+    },
   );
 };

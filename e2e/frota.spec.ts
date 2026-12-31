@@ -59,8 +59,12 @@ test("cadastra a moto, com foto e placa, e ela aparece no site", async ({ page, 
     const model = await db.bikeModel.findFirstOrThrow({ where: { name } });
     await page.goto(`/admin/frota/${model.id}`);
     await page.getByLabel(`Situação da ${plate}`).selectOption("INACTIVE");
+    await button("Salvar situação").click();
     await expect(page.getByText("Situação salva.")).toBeVisible();
     await expect(page.getByText("pelo menos uma moto que não esteja inativa")).toBeVisible();
+    await button("Excluir modelo").click();
+    await button("Voltar").click();
+    await expect(button("Excluir modelo")).toBeFocused();
     await button("Excluir modelo").click();
     await button("Excluir modelo").click();
     await expect(page).toHaveURL(/\/admin\/frota$/);
@@ -86,10 +90,34 @@ test("muda o preço e o site acompanha; moto com reserva não é inativada", asy
 
   const status = page.getByLabel(/^Situação da /);
   await status.selectOption("INACTIVE");
+  await panel(page).button("Salvar situação").click();
   await expect(page.getByText("tem reserva confirmada ou em andamento")).toBeVisible();
   await expect(status).toHaveValue("AVAILABLE");
   await expect(panel(page).button("Excluir modelo")).toHaveCount(0);
 
   await page.goto(`/motos/${model.model.slug}`);
   await expect(page.getByText("99,00").first()).toBeVisible();
+});
+
+test("excluir a placa pergunta antes, e o foco não se perde", async ({
+  page,
+  admin,
+  createModel,
+}) => {
+  const model = await createModel();
+  await signIn(page, admin);
+  await page.goto(`/admin/frota/${model.model.id}`);
+  const { button } = panel(page);
+  const remove = page.getByRole("button", { name: /^Excluir (?!modelo)/ });
+  await remove.click();
+  await button("Voltar").click();
+  await expect(remove).toBeFocused();
+
+  // Recusada: a moto ganhou uma reserva depois de a tela abrir.
+  await model.occupy("2030-01-01", "2030-01-05");
+  await remove.click();
+  await expect(button("Excluir")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("já teve reservas e não pode ser excluída")).toBeVisible();
+  await expect(page.locator(":focus")).toContainText("já teve reservas");
 });

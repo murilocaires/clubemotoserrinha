@@ -19,12 +19,15 @@ export function SiteEditor({ model }: { model: AdminBikeModel }) {
   const hydrated = useHydrated();
   const { busy, outcome, save } = useSave();
   const [asking, setAsking] = useState(false);
+  /** Quem fechou a pergunta em "Voltar" continua no botão de onde saiu. */
+  const [wentBack, setWentBack] = useState(false);
   const { id, isActive } = model;
   const pendingLabel = busy ? text.saving : undefined;
 
   async function remove() {
     const result = await save(() => deleteModel(id), "");
     if (result?.kind === "done") return router.replace("/admin/frota");
+    setWentBack(false);
     setAsking(false);
   }
 
@@ -40,7 +43,14 @@ export function SiteEditor({ model }: { model: AdminBikeModel }) {
             <Button autoFocus onClick={remove} pendingLabel={pendingLabel}>
               {text.remove}
             </Button>
-            <Button variant="secondary" onClick={() => setAsking(false)} disabled={busy}>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setWentBack(true);
+                setAsking(false);
+              }}
+              disabled={busy}
+            >
               {panel.actions.back}
             </Button>
           </div>
@@ -60,6 +70,7 @@ export function SiteEditor({ model }: { model: AdminBikeModel }) {
           {!model.hasBookings && (
             <Button
               variant="secondary"
+              autoFocus={wentBack}
               disabled={!hydrated || busy}
               onClick={() => setAsking(true)}
             >

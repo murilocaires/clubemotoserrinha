@@ -48,6 +48,8 @@
   --color-status-confirmed-soft: #e6f1f4;
   --color-status-active: #4f6f32;
   --color-status-active-soft: #eaf3d9;
+  --color-status-maintenance: #87573c;
+  --color-status-maintenance-soft: #f8eae1;
   --color-status-ended: #925444;
   --color-status-ended-soft: #f7e7e3;
 

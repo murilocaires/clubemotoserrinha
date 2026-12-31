@@ -159,7 +159,8 @@ test("a lista filtra por situação e abre o pedido pela linha", async ({
   await page.getByRole("listitem").filter({ hasText: model.model.name }).click();
   await expect(page).toHaveURL(new RegExp(id));
   await page.goto("/admin/pedidos?situacao=inventada&pagina=9999");
-  await expect(page.getByText("Nenhum pedido aqui")).toBeVisible();
+  await expect(page).not.toHaveURL(/9999/);
+  await expect(panel(page).heading("Pedidos")).toBeVisible();
   await page.goto(`/admin/pedidos/${randomUUID()}`);
   await expect(panel(page).heading("Pedido não encontrado")).toBeVisible();
 });

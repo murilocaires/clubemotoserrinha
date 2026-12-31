@@ -3,7 +3,7 @@ import { Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FleetCard } from "@/components/admin/fleet-card";
-import { Pagination, readPage } from "@/components/admin/pagination";
+import { countPages, Pagination, readPage } from "@/components/admin/pagination";
 import { Empty } from "@/components/admin/panel-box";
 import { buttonClass } from "@/components/ui/button";
 import { panel } from "@/content/panel";
@@ -15,6 +15,8 @@ export const metadata: Metadata = { title: text.title };
 export default async function FleetPage({ searchParams }: PageProps<"/admin/frota">) {
   const page = readPage((await searchParams).pagina);
   const { items, total } = await listFleet(page);
+  const urlFor = (target: number) => `/admin/frota?pagina=${target}`;
+  const pages = countPages({ page, total, size: PAGE_SIZE }, urlFor);
 
   return (
     <>
@@ -39,11 +41,7 @@ export default async function FleetPage({ searchParams }: PageProps<"/admin/frot
       ) : (
         <Empty {...text.empty} />
       )}
-      <Pagination
-        page={page}
-        pages={Math.max(Math.ceil(total / PAGE_SIZE), 1)}
-        urlFor={(target) => `/admin/frota?pagina=${target}`}
-      />
+      <Pagination page={page} pages={pages} urlFor={urlFor} />
     </>
   );
 }
