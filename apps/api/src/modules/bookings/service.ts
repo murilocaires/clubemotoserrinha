@@ -1,12 +1,4 @@
-import { randomInt } from "node:crypto";
-import {
-  BOOKING_CODE_ALPHABET,
-  BOOKING_CODE_LENGTH,
-  type BookingReceipt,
-  type CreateBooking,
-  countDays,
-  quoteRental,
-} from "@clube/contracts";
+import { type BookingReceipt, type CreateBooking, countDays, quoteRental } from "@clube/contracts";
 import {
   type Database,
   type DatabaseClient,
@@ -17,6 +9,7 @@ import { fromDatabaseDate, toDatabaseDate } from "../../dates.ts";
 import { HttpError } from "../../errors.ts";
 import { lockActiveUser } from "../auth/session.ts";
 import { assertValidPeriod, getBikeModel, isAvailable, modelNotFound } from "../catalog/service.ts";
+import { drawCode } from "./code.ts";
 import { MAX_BOOKINGS_PER_IP, MAX_BOOKINGS_PER_PHONE, retryAfter } from "./limits.ts";
 
 interface Context {
@@ -173,8 +166,3 @@ async function enforceLimit(
     { retryAfterSeconds: retry.seconds },
   );
 }
-
-const drawCode = () =>
-  Array.from({ length: BOOKING_CODE_LENGTH }, () =>
-    BOOKING_CODE_ALPHABET.charAt(randomInt(BOOKING_CODE_ALPHABET.length)),
-  ).join("");

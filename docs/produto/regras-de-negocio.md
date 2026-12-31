@@ -35,7 +35,7 @@ O site de referência (`docs/referencia/analise.md`) é só uma ideia base. Cál
 | RP-14 | Nome e WhatsApp do pedido servem só para a equipe responder a ele, sem divulgação. Se não virar locação, são apagados 90 dias após a data de retirada pedida. O site avisa a finalidade e o prazo, sem caixa de aceite. | Necessidade e finalidade (LGPD). O contato responde a um pedido da própria pessoa. O dono delegou o texto à equipe: está em `/privacidade` |
 | RP-15 | O código do pedido é aleatório e serve de referência na conversa com a equipe; não abre consulta pública. | Código pode ser repassado ou adivinhado; não deve expor dado |
 | RP-16 | A equipe entra com e-mail e senha. A sessão vale 7 dias e termina ao sair ou ao redefinir a senha. | Uso diário no celular sem digitar senha toda hora |
-| RP-17 | Todo administrador pode tudo no painel. | Equipe pequena; papéis menores entram quando houver necessidade |
+| RP-17 | Todo administrador pode tudo no painel. O atendente, só o que diz a RP-32. | Separa quem decide de quem atende |
 | RP-18 | A equipe pode confirmar enquanto o período não terminou, entregar entre o dia da retirada e a véspera da devolução, e receber a qualquer momento. Devolver antes libera a moto; o valor não muda sozinho. | Reflete o balcão. Acerto de valor é conversa com o cliente até existir pagamento |
 | RP-19 | Moto não devolvida no prazo continua ocupada até voltar: não é oferecida para período que comece até hoje, e a unidade só tem uma locação em andamento. | Não se entrega moto que está na rua |
 | RP-20 | Moto com reserva confirmada ou em andamento não pode ser inativada. Pode entrar em manutenção a qualquer momento, mas não é entregue enquanto estiver nela: a equipe troca a moto da reserva. | Quebra não avisa; reserva feita não pode sumir |
@@ -48,6 +48,10 @@ O site de referência (`docs/referencia/analise.md`) é só uma ideia base. Cál
 | RP-27 | O cliente exclui a própria conta, com a senha, se não tiver pedido em aberto. Somem nome, e-mail, WhatsApp e senha da conta e o contato dos pedidos que não viraram locação. | Direito de eliminação (LGPD) sem depender da equipe |
 | RP-28 | A pedido da pessoa, a equipe corrige o contato de um pedido ou o apaga, se ele não virou locação e está encerrado. O histórico registra quem fez, sem o dado. | Direitos da LGPD para quem não tem conta |
 | RP-29 | Pedido sem resposta cujo período passou aparece como "Prazo encerrado", só em "Todos", e não conta como novo. | Pedido velho não pode esconder o que espera resposta |
+| RP-30 | A equipe muda as datas de pedido sem resposta, reserva confirmada ou locação em andamento (nesta, só a devolução). O total é refeito para o período inteiro com os preços guardados no pedido. Se a moto não estiver livre, a reserva que ainda não saiu passa para outra igual; a que está na rua é recusada, com a data e o código do pedido que vem depois. | Prorrogar é a mudança mais comum. Refazer o período inteiro nunca cobra mais do que alugar tudo de uma vez (RP-02) |
+| RP-31 | Locação feita na loja ou por telefone é registrada pela equipe e já nasce confirmada, com a moto. Vale também para modelo fora do site, até 365 dias de antecedência e de duração. | Sem ela a agenda ficaria incompleta e o site ofereceria moto já alugada |
+| RP-32 | Dois papéis: o administrador faz tudo; o atendente cuida de pedidos, agenda e clientes, sem frota, preços, equipe nem histórico. O administrador dá e tira acesso confirmando a própria senha, e a pessoa cria a senha dela por um link de uso único, válido por 24 horas. Ninguém muda o próprio acesso. | Cada um com o seu acesso, sem senha compartilhada, e a loja nunca fica sem administrador |
+| RP-33 | Com o painel aberto, pedido novo do site aparece na tela em até 20 segundos, com som para quem ligar. | Aviso sem serviço pago. Com o painel fechado não há aviso |
 
 ## Perguntas ao dono
 | Id | Pergunta |

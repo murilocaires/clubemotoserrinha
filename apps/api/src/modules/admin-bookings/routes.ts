@@ -2,8 +2,14 @@ import {
   adminBookingDetailSchema,
   adminOverviewSchema,
   changeBookingSchema,
+  changeDatesSchema,
+  createCounterBookingSchema,
+  createdBookingSchema,
   errorSchema,
+  freeBikesQuerySchema,
+  freeBikesSchema,
   idParamsSchema,
+  latestBookingSchema,
   listAdminBookingsQuerySchema,
   listAdminBookingsSchema,
   updateContactSchema,
@@ -11,7 +17,16 @@ import {
 import type { Database } from "@clube/db";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { currentUser } from "../../access.ts";
-import { changeBooking, changeContact, getBooking, getOverview, listBookings } from "./service.ts";
+import { createCounterBooking, listFreeBikes } from "./counter.ts";
+import { changeDates } from "./dates.ts";
+import {
+  changeBooking,
+  changeContact,
+  getBooking,
+  getLatest,
+  getOverview,
+  listBookings,
+} from "./service.ts";
 
 interface Dependencies {
   db: Database;
@@ -24,7 +39,7 @@ export const adminBookingRoutes: FastifyPluginAsyncZod<Dependencies> = async (ap
   app.get(
     "/admin/overview",
     {
-      config: { access: "admin" },
+      config: { access: "staff" },
       schema: { response: { 200: adminOverviewSchema, ...errors } },
     },
     () => getOverview(db, now()),
@@ -33,7 +48,7 @@ export const adminBookingRoutes: FastifyPluginAsyncZod<Dependencies> = async (ap
   app.get(
     "/admin/bookings",
     {
-      config: { access: "admin" },
+      config: { access: "staff" },
       schema: {
         querystring: listAdminBookingsQuerySchema,
         response: { 200: listAdminBookingsSchema, ...errors },
@@ -43,9 +58,61 @@ export const adminBookingRoutes: FastifyPluginAsyncZod<Dependencies> = async (ap
   );
 
   app.get(
+    "/admin/bookings/latest",
+    {
+      config: { access: "staff" },
+      schema: { response: { 200: latestBookingSchema, ...errors } },
+    },
+    () => getLatest(db, now()),
+  );
+
+  app.get(
+    "/admin/free-bikes",
+    {
+      config: { access: "staff" },
+      schema: {
+        querystring: freeBikesQuerySchema,
+        response: { 200: freeBikesSchema, ...errors },
+      },
+    },
+    (request) => listFreeBikes(db, request.query, now()),
+  );
+
+  app.post(
+    "/admin/bookings",
+    {
+      config: { access: "staff" },
+      schema: {
+        body: createCounterBookingSchema,
+        response: { 201: createdBookingSchema, ...errors, 409: errorSchema },
+      },
+    },
+    async (request, reply) => {
+      const context = { userId: currentUser(request).id, now: now() };
+      return reply.status(201).send(await createCounterBooking(db, request.body, context));
+    },
+  );
+
+  app.put(
+    "/admin/bookings/:id/dates",
+    {
+      config: { access: "staff" },
+      schema: {
+        params: idParamsSchema,
+        body: changeDatesSchema,
+        response: { 200: adminBookingDetailSchema, ...errors, 409: errorSchema },
+      },
+    },
+    (request) => {
+      const context = { userId: currentUser(request).id, now: now() };
+      return changeDates(db, request.params.id, request.body, context);
+    },
+  );
+
+  app.get(
     "/admin/bookings/:id",
     {
-      config: { access: "admin" },
+      config: { access: "staff" },
       schema: { params: idParamsSchema, response: { 200: adminBookingDetailSchema, ...errors } },
     },
     (request) => getBooking(db, request.params.id, now()),
@@ -54,7 +121,7 @@ export const adminBookingRoutes: FastifyPluginAsyncZod<Dependencies> = async (ap
   app.post(
     "/admin/bookings/:id/status",
     {
-      config: { access: "admin" },
+      config: { access: "staff" },
       schema: {
         params: idParamsSchema,
         body: changeBookingSchema,
@@ -71,7 +138,7 @@ export const adminBookingRoutes: FastifyPluginAsyncZod<Dependencies> = async (ap
   app.put(
     "/admin/bookings/:id/contact",
     {
-      config: { access: "admin" },
+      config: { access: "staff" },
       schema: {
         params: idParamsSchema,
         body: updateContactSchema,
@@ -87,7 +154,7 @@ export const adminBookingRoutes: FastifyPluginAsyncZod<Dependencies> = async (ap
   app.delete(
     "/admin/bookings/:id/contact",
     {
-      config: { access: "admin" },
+      config: { access: "staff" },
       schema: {
         params: idParamsSchema,
         response: { 200: adminBookingDetailSchema, ...errors, 409: errorSchema },

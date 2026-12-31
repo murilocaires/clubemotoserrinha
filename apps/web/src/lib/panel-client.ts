@@ -3,14 +3,21 @@ import {
   type BikeStatus,
   type ChangeBooking,
   type ChangePassword,
+  type CreateCounterBooking,
   type CreatePasswordLink,
+  type CreateStaff,
+  createdBookingSchema,
   errorSchema,
+  type LatestBooking,
   type Login,
+  latestBookingSchema,
   type Register,
+  type RentalPeriod,
   type ResetPassword,
   type saveBikeModelSchema,
   type UpdateAccount,
   type UpdateContact,
+  type UpdateStaff,
 } from "@clube/contracts";
 import type { z } from "zod";
 import { panel } from "@/content/panel";
@@ -69,6 +76,30 @@ export const searchCustomers = (search: string, page: number) =>
   send("POST", "/api/admin/customers/search", { search, page });
 export const changeBooking = (id: string, change: ChangeBooking) =>
   send("POST", `/api/admin/bookings/${id}/status`, change);
+
+export const changeDates = (id: string, period: RentalPeriod) =>
+  send("PUT", `/api/admin/bookings/${id}/dates`, period);
+export const createCounterBooking = (input: CreateCounterBooking) =>
+  send("POST", "/api/admin/bookings", input);
+export const createdBookingId = (body: unknown): string | undefined =>
+  createdBookingSchema.safeParse(body).data?.id;
+
+/** `null` quando não deu para saber agora; `"signedOut"` quando a sessão acabou. */
+export async function getLatestBooking(): Promise<LatestBooking | "signedOut" | null> {
+  try {
+    const { response, body } = await request("/api/admin/bookings/latest", {});
+    if (response.status === 401 || response.status === 403) return "signedOut";
+    return latestBookingSchema.safeParse(body).data ?? null;
+  } catch {
+    return null;
+  }
+}
+
+const staff = "/api/admin/staff";
+export const createStaff = (input: CreateStaff) => send("POST", staff, input);
+export const updateStaff = (id: string, input: UpdateStaff) => send("PUT", `${staff}/${id}`, input);
+export const createStaffLink = (id: string, password: string) =>
+  send("POST", `${staff}/${id}/link`, { password });
 
 const models = "/api/admin/bike-models";
 type ModelInput = z.input<typeof saveBikeModelSchema>;

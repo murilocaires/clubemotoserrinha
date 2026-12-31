@@ -1,3 +1,4 @@
+import type { UserRole } from "@clube/contracts";
 import type { Database } from "@clube/db";
 import type { FastifyRequest } from "fastify";
 import fp from "fastify-plugin";
@@ -5,7 +6,7 @@ import { HttpError, unauthenticated } from "./errors.ts";
 import { type CurrentUser, findSessionUser, readToken } from "./modules/auth/session.ts";
 
 /** `optional`: qualquer pessoa, mas a rota quer saber se há sessão. */
-export type Access = "public" | "optional" | "authenticated" | "customer" | "admin";
+export type Access = "public" | "optional" | "authenticated" | "customer" | "staff" | "admin";
 
 declare module "fastify" {
   interface FastifyContextConfig {
@@ -22,7 +23,12 @@ export function currentUser(request: FastifyRequest): CurrentUser {
   return request.user;
 }
 
-const ROLE_BY_ACCESS = { admin: "ADMIN", customer: "CUSTOMER" } as const;
+/** `staff` é o atendimento do dia; `admin`, também frota, preços, equipe e histórico (RP-32). */
+const ROLES_BY_ACCESS = {
+  admin: ["ADMIN"],
+  staff: ["ADMIN", "ATTENDANT"],
+  customer: ["CUSTOMER"],
+} as const satisfies Partial<Record<Access, readonly UserRole[]>>;
 
 /** Toda rota declara quem pode usá-la; sem isso a api não sobe. */
 export const accessPlugin = fp<{ db: Database; now: () => Date; secureCookies: boolean }>(
@@ -44,8 +50,9 @@ export const accessPlugin = fp<{ db: Database; now: () => Date; secureCookies: b
       request.user = token ? await findSessionUser(db, token, now()) : null;
       if (access === "optional") return;
       const { role } = currentUser(request);
-      if (access === "admin" || access === "customer") {
-        if (role === ROLE_BY_ACCESS[access]) return;
+      if (access === "admin" || access === "staff" || access === "customer") {
+        const roles: readonly UserRole[] = ROLES_BY_ACCESS[access];
+        if (roles.includes(role)) return;
         throw new HttpError(403, "FORBIDDEN", "Sua conta não tem acesso a esta área.");
       }
     });

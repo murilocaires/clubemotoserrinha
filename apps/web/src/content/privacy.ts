@@ -18,7 +18,7 @@ export const privacy = {
     {
       title: "O que guardamos e para quê",
       items: [
-        "Ao pedir uma moto: nome, WhatsApp, moto, datas e valor. Servem para responder ao pedido e cuidar da locação.",
+        "Ao pedir ou alugar uma moto, pelo site ou na loja: nome, WhatsApp, moto, datas e valor. Servem para responder ao pedido e cuidar da locação.",
         "Ao criar uma conta, que é opcional: nome, WhatsApp, e-mail e senha. Servem para você entrar e acompanhar seus pedidos. A senha fica embaralhada: nem a equipe consegue ler.",
         "Ao usar o site: um código criado a partir do endereço de internet do seu aparelho, para barrar abusos. Ao tentar entrar ou criar conta, também um código criado a partir do e-mail digitado.",
         "Quando a equipe ou você muda um pedido, ou a senha é trocada: o que mudou, quando e por quem.",

@@ -3,11 +3,13 @@ import { ModelForm } from "@/components/admin/model-form";
 import { BackLink } from "@/components/common/back-link";
 import { boxClass } from "@/components/common/panel-box";
 import { panel } from "@/content/panel";
+import { requireAdmin } from "@/lib/admin-api";
 
 const text = panel.model;
 export const metadata: Metadata = { title: text.newTitle };
 
-export default function NewModelPage() {
+export default async function NewModelPage() {
+  await requireAdmin();
   return (
     <div className="max-w-160">
       <BackLink href="/admin/frota" label={panel.fleet.title} />

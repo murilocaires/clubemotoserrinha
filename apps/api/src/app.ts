@@ -14,6 +14,7 @@ import { adminBookingRoutes } from "./modules/admin-bookings/routes.ts";
 import { agendaRoutes } from "./modules/agenda/routes.ts";
 import { auditRoutes } from "./modules/audit/routes.ts";
 import { authRoutes } from "./modules/auth/routes.ts";
+import { staffRoutes } from "./modules/auth/staff-routes.ts";
 import { bookingRoutes } from "./modules/bookings/routes.ts";
 import { catalogRoutes } from "./modules/catalog/routes.ts";
 import { customerRoutes } from "./modules/customers/routes.ts";
@@ -60,6 +61,7 @@ export async function buildApp({
   await app.register(catalogRoutes, { db, now });
   await app.register(bookingRoutes, { db, now, ipHashSecret });
   await app.register(authRoutes, { db, now, hashSecret: ipHashSecret, secureCookies });
+  await app.register(staffRoutes, { db, now, hashSecret: ipHashSecret });
   await app.register(accountRoutes, { db, now, hashSecret: ipHashSecret, secureCookies });
   await app.register(adminBookingRoutes, { db, now });
   await app.register(fleetRoutes, { db, now });

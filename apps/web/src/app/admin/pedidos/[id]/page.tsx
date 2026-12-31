@@ -1,10 +1,11 @@
-import { countDays, formatCalendarDate } from "@clube/contracts";
+import { canChangeDates, countDays, formatCalendarDate, todayInBahia } from "@clube/contracts";
 import { MessageCircle } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BookingActions } from "@/components/admin/booking-actions";
 import { BookingList } from "@/components/admin/booking-list";
 import { ContactEditor } from "@/components/admin/contact-editor";
+import { DatesEditor } from "@/components/admin/dates-editor";
 import { PasswordLink } from "@/components/admin/password-link";
 import { BackLink } from "@/components/common/back-link";
 import { boxClass, PanelBox } from "@/components/common/panel-box";
@@ -31,6 +32,7 @@ export default async function BookingPage({ params }: Props) {
   if (!booking) notFound();
   const conversation = whatsappLink(booking);
   const days = countDays(booking);
+  const isCounter = booking.history.some(({ action }) => action === "create");
 
   return (
     <>
@@ -92,6 +94,9 @@ export default async function BookingPage({ params }: Props) {
                 { label: text.fields.total, value: formatCents(booking.totalCents) },
               ]}
             />
+            {canChangeDates(booking.status) && (
+              <DatesEditor booking={booking} today={todayInBahia()} />
+            )}
           </div>
         </PanelBox>
 
@@ -100,18 +105,27 @@ export default async function BookingPage({ params }: Props) {
             {booking.history.map((entry) => (
               <li key={entry.id} className="py-3.5">
                 <p className="font-medium">
-                  {text.contactHistory[entry.action] ?? panel.status[entry.status]}
+                  {text.otherHistory[entry.action] ?? panel.status[entry.status]}
                   {entry.plate && ` · ${entry.plate}`}
                 </p>
+                {entry.dates && (
+                  <p className="mt-0.5 tabular-nums">
+                    {formatCalendarDate(entry.dates.startDate)} a{" "}
+                    {formatCalendarDate(entry.dates.endDate)} ·{" "}
+                    {formatCents(entry.dates.totalCents)}
+                  </p>
+                )}
                 <p className="mt-0.5 text-text-muted text-xs">
                   {text.by(entry.userName, formatMoment(entry.createdAt))}
                 </p>
               </li>
             ))}
-            <li className="py-3.5">
-              <p className="font-medium">{text.created}</p>
-              <p className="mt-0.5 text-text-muted text-xs">{formatMoment(booking.createdAt)}</p>
-            </li>
+            {!isCounter && (
+              <li className="py-3.5">
+                <p className="font-medium">{text.created}</p>
+                <p className="mt-0.5 text-text-muted text-xs">{formatMoment(booking.createdAt)}</p>
+              </li>
+            )}
           </ol>
         </PanelBox>
       </div>

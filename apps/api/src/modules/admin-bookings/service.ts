@@ -7,7 +7,9 @@ import {
   type BookingStatus,
   bookingStatusSchema,
   type ChangeBooking,
+  type LatestBooking,
   PAGE_SIZE,
+  rentalPeriodSchema,
   todayInBahia,
   type UpdateContact,
 } from "@clube/contracts";
@@ -90,6 +92,18 @@ export async function listBookings(
   return { items: rows.map((row) => toAdminBooking(row, today)), total };
 }
 
+/** O pedido mais novo à espera de resposta: o painel aberto compara com o último que viu (RP-33). */
+export async function getLatest(db: Database, now: Date): Promise<LatestBooking> {
+  const row = await db.booking.findFirst({
+    where: waiting(todayInBahia(now)),
+    select: { id: true, createdAt: true, model: { select: { name: true } } },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+  });
+  if (!row) return { latest: null };
+  const { id, model, createdAt } = row;
+  return { latest: { id, modelName: model.name, createdAt: createdAt.toISOString() } };
+}
+
 const OVERVIEW_LIMIT = 50;
 
 export async function getOverview(db: Database, now: Date): Promise<AdminOverview> {
@@ -123,7 +137,7 @@ export async function getOverview(db: Database, now: Date): Promise<AdminOvervie
   };
 }
 
-const notFound = () => new HttpError(404, "NOT_FOUND", "Pedido não encontrado.");
+export const bookingNotFound = () => new HttpError(404, "NOT_FOUND", "Pedido não encontrado.");
 
 /** Motivo para não deixar agora, além do estado (RP-18). `null` quando pode. */
 function dateBlock(
@@ -158,6 +172,7 @@ function eraseBlock(
 const auditChangesSchema = z.object({
   status: bookingStatusSchema,
   plate: z.string().nullable(),
+  dates: z.object({ after: rentalPeriodSchema.extend({ totalCents: z.int() }) }).optional(),
 });
 
 export async function getBooking(
@@ -180,7 +195,7 @@ export async function getBooking(
       dailies: true,
     },
   });
-  if (!row) throw notFound();
+  if (!row) throw bookingNotFound();
   const { modelId, bikeId, dailyCents, weeklyCents, monthlyCents, months, weeks, dailies } = row;
   const today = todayInBahia(now);
 
@@ -229,13 +244,17 @@ export async function getBooking(
     hasAccount: row.customerId !== null,
     canEraseContact: hasContact(row) && !eraseBlock(row, today),
     otherBookings: others.map((other) => toAdminBooking(other, today)),
-    history: logs.map((log) => ({
-      id: log.id,
-      action: log.action,
-      ...auditChangesSchema.parse(log.changes),
-      userName: authorName(log.user),
-      createdAt: log.createdAt.toISOString(),
-    })),
+    history: logs.map(({ id, action, changes, user, createdAt }) => {
+      const { dates, ...change } = auditChangesSchema.parse(changes);
+      return {
+        id,
+        action,
+        ...change,
+        dates: dates?.after ?? null,
+        userName: authorName(user),
+        createdAt: createdAt.toISOString(),
+      };
+    }),
   };
 }
 
@@ -260,7 +279,7 @@ function pickListFields(row: Row, today: string): AdminBooking {
   );
 }
 
-const bikeTaken = () =>
+export const bikeTaken = () =>
   new HttpError(
     409,
     "BIKE_UNAVAILABLE",
@@ -283,7 +302,7 @@ export async function changeBooking(
         where: { id },
         select: { status: true, modelId: true, bikeId: true, startDate: true, endDate: true },
       });
-      if (!booking) throw notFound();
+      if (!booking) throw bookingNotFound();
       if (!(from as readonly BookingStatus[]).includes(booking.status)) {
         throw new HttpError(409, "CONFLICT", "Este pedido já mudou de situação. Confira de novo.");
       }
@@ -353,7 +372,7 @@ export async function changeContact(
       where: { id },
       select: { status: true, endDate: true, customerName: true, customerPhone: true },
     });
-    if (!booking) throw notFound();
+    if (!booking) throw bookingNotFound();
     const block = hasContact(booking)
       ? !contact && eraseBlock(booking, todayInBahia(now))
       : "O contato deste pedido já foi apagado.";

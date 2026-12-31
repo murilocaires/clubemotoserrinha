@@ -1,6 +1,6 @@
 "use client";
 
-import { MIN_PASSWORD_LENGTH, resetPasswordSchema } from "@clube/contracts";
+import { MIN_PASSWORD_LENGTH, resetPasswordSchema, type UserRole } from "@clube/contracts";
 import Link from "next/link";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Button, buttonClass } from "@/components/ui/button";
@@ -13,7 +13,7 @@ import { resetPassword } from "@/lib/panel-client";
 
 const text = account.reset;
 
-export function ResetForm() {
+export function ResetForm({ userRole }: { userRole: UserRole }) {
   const hydrated = useHydrated();
   const { errors, show, parse } = useFieldErrors();
   const [notice, setNotice] = useState("");
@@ -59,7 +59,7 @@ export function ResetForm() {
         name="password"
         type="password"
         label={text.password}
-        help={account.register.passwordHelp(MIN_PASSWORD_LENGTH.CUSTOMER)}
+        help={account.register.passwordHelp(MIN_PASSWORD_LENGTH[userRole])}
         autoComplete="new-password"
         required
         disabled={!hydrated}

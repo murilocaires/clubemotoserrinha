@@ -7,7 +7,7 @@ export const customerRoutes: FastifyPluginAsyncZod<{ db: Database }> = async (ap
   app.post(
     "/admin/customers/search",
     {
-      config: { access: "admin" },
+      config: { access: "staff" },
       schema: {
         body: searchCustomersSchema,
         response: {

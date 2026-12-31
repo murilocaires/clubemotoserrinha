@@ -3,6 +3,8 @@ import { z } from "zod";
 /** Limites do pedido pelo site (RP-10). */
 export const MAX_RENTAL_DAYS = 90;
 export const MAX_ADVANCE_DAYS = 60;
+/** Na loja a equipe combina direto com o cliente, então o limite é folgado (RP-30, RP-31). */
+export const MAX_STAFF_DAYS = 365;
 
 /** Data de calendário AAAA-MM-DD, sem hora. Recusa data que não existe, como 30/02. */
 export const calendarDateSchema = z.iso.date("Escolha uma data válida.");
@@ -42,6 +44,9 @@ export function todayInBahia(now: Date = new Date()): string {
 /** 2027-03-10 vira 10/03/2027. */
 export const formatCalendarDate = (date: string): string => date.split("-").reverse().join("/");
 
+type PeriodErrors = Partial<Record<keyof RentalPeriod, string>>;
+export const STAFF_LIMITS = { maxAdvance: MAX_STAFF_DAYS, maxDays: MAX_STAFF_DAYS };
+
 /**
  * Regras do período que dependem de "hoje". Fica fora do schema porque a api precisa
  * reconhecer o reenvio de um pedido (CA-11) antes de aplicá-las.
@@ -50,17 +55,42 @@ export const formatCalendarDate = (date: string): string => date.split("-").reve
 export function periodErrors(
   { startDate, endDate }: RentalPeriod,
   today: string,
-): Partial<Record<keyof RentalPeriod, string>> | null {
-  const errors: Partial<Record<keyof RentalPeriod, string>> = {};
-  const lastStart = addDays(today, MAX_ADVANCE_DAYS);
+  { maxAdvance = MAX_ADVANCE_DAYS, maxDays = MAX_RENTAL_DAYS } = {},
+): PeriodErrors | null {
+  const errors: PeriodErrors = {};
+  const lastStart = addDays(today, maxAdvance);
   if (startDate < today || startDate > lastStart) {
     errors.startDate = `Escolha a retirada entre ${formatCalendarDate(today)} e ${formatCalendarDate(lastStart)}.`;
   }
   const days = countDays({ startDate, endDate });
   if (days < 1) {
     errors.endDate = "A devolução precisa ser depois do dia da retirada.";
-  } else if (days > MAX_RENTAL_DAYS) {
-    errors.endDate = `O limite é de ${MAX_RENTAL_DAYS} dias: devolução até ${formatCalendarDate(addDays(startDate, MAX_RENTAL_DAYS))}.`;
+  } else if (days > maxDays) {
+    errors.endDate = `O limite é de ${maxDays} dias: devolução até ${formatCalendarDate(addDays(startDate, maxDays))}.`;
   }
   return errors.startDate || errors.endDate ? errors : null;
+}
+
+/**
+ * Regras de mudar as datas de um pedido (RP-30). A retirada que não mudou pode já ter passado;
+ * com a moto na rua, só a devolução muda.
+ */
+export function dateChangeErrors(
+  next: RentalPeriod,
+  current: RentalPeriod & { isActive: boolean },
+  today: string,
+): PeriodErrors | null {
+  const keepsStart = next.startDate === current.startDate;
+  if (current.isActive && !keepsStart) {
+    return { startDate: "A moto já saiu: só dá para mudar a devolução." };
+  }
+  if (keepsStart && next.endDate === current.endDate) {
+    return { endDate: "Escolha uma data diferente da atual." };
+  }
+  const errors = periodErrors(next, keepsStart ? next.startDate : today, STAFF_LIMITS);
+  if (errors) return errors;
+  if (current.isActive ? next.endDate < today : next.endDate <= today) {
+    return { endDate: "A devolução já passou. Escolha uma data mais à frente." };
+  }
+  return null;
 }

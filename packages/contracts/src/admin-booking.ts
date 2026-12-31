@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { mobilePhoneSchema, personNameSchema } from "./booking.ts";
-import { calendarDateSchema } from "./period.ts";
+import { calendarDateSchema, rentalPeriodSchema } from "./period.ts";
 import { rateCardSchema } from "./price.ts";
 
 export const bookingStatusSchema = z.enum([
@@ -31,6 +31,48 @@ export const changeBookingSchema = z.discriminatedUnion("action", [
   z.object({ action: z.enum(["decline", "cancel", "pickUp", "return"]) }),
 ]);
 export type ChangeBooking = z.infer<typeof changeBookingSchema>;
+
+/** Situações em que as datas ainda podem mudar (RP-30). */
+export const canChangeDates = (status: BookingStatus): boolean =>
+  status === "PENDING" || status === "CONFIRMED" || status === "ACTIVE";
+
+/** PUT /admin/bookings/:id/dates */
+export const changeDatesSchema = rentalPeriodSchema;
+
+/** GET /admin/free-bikes */
+export const freeBikesQuerySchema = rentalPeriodSchema;
+/** Motos livres no período, por modelo, com o preço de tabela. Inclui modelo fora do site. */
+export const freeBikesSchema = z.object({
+  models: z.array(
+    z.object({
+      id: z.uuid(),
+      name: z.string(),
+      rates: rateCardSchema,
+      bikes: z.array(z.object({ id: z.uuid(), plate: z.string() })),
+    }),
+  ),
+});
+export type FreeBikes = z.infer<typeof freeBikesSchema>;
+
+/** POST /admin/bookings: locação feita na loja, já confirmada (RP-31). */
+export const createCounterBookingSchema = z.object({
+  /** Repetir o mesmo envio devolve a mesma locação. */
+  idempotencyKey: z.uuidv4(),
+  bikeId: z.uuid("Escolha uma moto."),
+  ...rentalPeriodSchema.shape,
+  name: personNameSchema,
+  phone: mobilePhoneSchema,
+  /** Total que a equipe viu e disse ao cliente. A api recusa se for diferente (RP-12). */
+  expectedTotalCents: z.int().positive(),
+});
+export type CreateCounterBooking = z.output<typeof createCounterBookingSchema>;
+export const createdBookingSchema = z.object({ id: z.uuid() });
+
+/** GET /admin/bookings/latest: o que o painel aberto consulta para avisar de pedido novo (RP-33). */
+export const latestBookingSchema = z.object({
+  latest: z.object({ id: z.uuid(), modelName: z.string(), createdAt: z.iso.datetime() }).nullable(),
+});
+export type LatestBooking = z.infer<typeof latestBookingSchema>;
 
 export const adminBookingSchema = z.object({
   id: z.uuid(),
@@ -86,6 +128,8 @@ export const adminBookingDetailSchema = adminBookingSchema.extend({
       action: z.string(),
       status: bookingStatusSchema,
       plate: z.string().nullable(),
+      /** Período e total novos, quando as datas mudaram. */
+      dates: rentalPeriodSchema.extend({ totalCents: z.int() }).nullable(),
       userName: z.string(),
       createdAt: z.iso.datetime(),
     }),

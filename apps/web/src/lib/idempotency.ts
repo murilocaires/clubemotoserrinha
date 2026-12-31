@@ -1,5 +1,3 @@
-import type { CreateBooking } from "@clube/contracts";
-
 /** UUID v4. `crypto.randomUUID` não existe fora de HTTPS, como ao abrir pelo IP da rede local. */
 export function randomUuid(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
@@ -16,7 +14,7 @@ export function randomUuid(): string {
 export function createIdempotencyKeys(generate: () => string = randomUuid) {
   let last: { data: string; key: string } | null = null;
   return {
-    keyFor(booking: Omit<CreateBooking, "idempotencyKey">): string {
+    keyFor(booking: object): string {
       const data = JSON.stringify(booking);
       if (last?.data !== data) last = { data, key: generate() };
       return last.key;

@@ -29,6 +29,27 @@ test("mostra só o que mudou, com preço em reais", () => {
   ]);
 });
 
+test("mudança de datas mostra a devolução e o total, sem repetir o que ficou igual", () => {
+  const change = entry({
+    entity: "BOOKING",
+    action: "dates",
+    subject: "ABCD2345",
+    before: { status: "ACTIVE", startDate: "2027-03-10", endDate: "2027-03-15", totalCents: 30000 },
+    after: {
+      status: "ACTIVE",
+      plate: null,
+      startDate: "2027-03-10",
+      endDate: "2027-03-18",
+      totalCents: 41000,
+    },
+  });
+  expect(describeEntry(change)).toBe("Mudou as datas do pedido ABCD2345");
+  expect(describeChanges(change).map((line) => line.replace(/\s/g, " "))).toEqual([
+    "Devolução: 15/03/2027 → 18/03/2027",
+    "Total: R$ 300,00 → R$ 410,00",
+  ]);
+});
+
 test("no pedido, mostra a situação e a placa", () => {
   const change = entry({
     entity: "BOOKING",

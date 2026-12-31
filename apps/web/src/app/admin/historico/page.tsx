@@ -4,12 +4,15 @@ import Link from "next/link";
 import { countPages, Pagination, readPage } from "@/components/common/pagination";
 import { boxClass, Empty } from "@/components/common/panel-box";
 import { panel } from "@/content/panel";
-import { listAudit } from "@/lib/admin-api";
+import { listAudit, requireAdmin } from "@/lib/admin-api";
 import { describeChanges, describeEntry } from "@/lib/audit";
 import { formatMoment } from "@/lib/format";
 
 const text = panel.audit;
 export const metadata: Metadata = { title: text.title };
+
+/** Podem vir de comando no servidor. Feitos pela tela, trazem o papel da pessoa. */
+const SERVER_ACTIONS = new Set(["staffSave", "staffDisable"]);
 
 /** Para onde a linha leva. A placa e a pessoa não têm página própria. */
 function entryUrl({ entity, entityId, exists }: AuditEntry): string | null {
@@ -18,6 +21,7 @@ function entryUrl({ entity, entityId, exists }: AuditEntry): string | null {
 }
 
 export default async function AuditPage({ searchParams }: PageProps<"/admin/historico">) {
+  await requireAdmin();
   const page = readPage((await searchParams).pagina);
   const { items, total } = await listAudit(page);
   const urlFor = (target: number) => `/admin/historico?pagina=${target}`;
@@ -50,7 +54,9 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/hist
                 ))}
                 <p className="mt-1 text-text-muted text-xs">
                   {panel.booking.by(
-                    entry.action.startsWith("staff") ? text.server : entry.userName,
+                    SERVER_ACTIONS.has(entry.action) && !entry.after.role
+                      ? text.server
+                      : entry.userName,
                     formatMoment(entry.createdAt),
                   )}
                 </p>

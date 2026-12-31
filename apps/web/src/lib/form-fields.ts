@@ -7,11 +7,16 @@ type Messages = Record<string, string | undefined>;
 export function useFieldErrors() {
   const [errors, setErrors] = useState<Messages>({});
 
-  function show(form: HTMLFormElement, found: Messages) {
+  /** Diz se algum campo ficou com a mensagem: aí ela não precisa aparecer de novo no aviso. */
+  function show(form: HTMLFormElement, found: Messages): boolean {
     setErrors(found);
     for (const field of form.elements) {
-      if (field instanceof HTMLInputElement && found[field.name]) return field.focus();
+      if (field instanceof HTMLInputElement && found[field.name]) {
+        field.focus();
+        return true;
+      }
     }
+    return false;
   }
 
   /** Dados conferidos pelo contrato, ou `null` depois de apontar o que falta. */
