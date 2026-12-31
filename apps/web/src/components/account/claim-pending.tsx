@@ -1,57 +1,57 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
-import { LoadingMessage } from "@/components/loading-message";
+import { formatCalendarDate } from "@clube/contracts";
+import { useEffect, useState } from "react";
+import { OutcomeMessage } from "@/components/common/outcome";
+import { useSave } from "@/components/common/use-save";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { account } from "@/content/account";
 import { claimBooking } from "@/lib/panel-client";
-import { clearPendingClaim, readPendingClaim } from "@/lib/pending-claim";
+import { clearPendingClaim, type PendingClaim, readPendingClaim } from "@/lib/pending-claim";
 
-const text = account.bookings;
+const text = account.bookings.claim;
 
-/** Liga à conta o pedido que a pessoa acabou de fazer sem ela (RP-23). */
+/** Oferece ligar à conta o pedido que a pessoa acabou de fazer sem ela (RP-23). */
 export function ClaimPending() {
-  const router = useRouter();
-  const [state, setState] = useState<"idle" | "sending" | "failed" | "refused">("idle");
+  const { busy, outcome, save } = useSave();
+  const [pending, setPending] = useState<PendingClaim | null>(null);
 
-  const claim = useCallback(async () => {
-    const key = readPendingClaim();
-    if (!key) return;
-    setState("sending");
-    const result = await claimBooking(key);
-    if (result.kind === "unauthenticated") return router.replace("/entrar");
-    if (result.kind === "failed") return setState("failed");
+  // Só depois da hidratação: o servidor não conhece o sessionStorage.
+  useEffect(() => setPending(readPendingClaim()), []);
+
+  function forget() {
     clearPendingClaim();
-    setState(result.kind === "done" ? "idle" : "refused");
-    if (result.kind === "done") router.refresh();
-  }, [router]);
+    setPending(null);
+  }
 
-  useEffect(() => {
-    void claim();
-  }, [claim]);
+  async function claim({ idempotencyKey }: PendingClaim) {
+    const result = await save(() => claimBooking(idempotencyKey), text.done, text.failed);
+    if (result?.kind === "done" || result?.kind === "refused") forget();
+  }
 
-  if (state === "idle") return null;
   return (
-    <div className="mb-7" aria-live="polite">
-      {state === "sending" ? (
-        <LoadingMessage text={text.claiming} />
-      ) : (
-        <Notice
-          tone="warning"
-          title={text.claimFailed.title}
-          action={
-            state === "failed" && (
-              <Button variant="secondary" onClick={claim}>
-                {text.claimFailed.retry}
-              </Button>
-            )
-          }
-        >
-          {text.claimFailed.message}
-        </Notice>
+    <>
+      <OutcomeMessage outcome={outcome} takeFocus={pending === null} />
+      {pending && (
+        <section aria-label={text.title} className="mb-7">
+          <Notice tone="warning" title={text.title}>
+            {text.summary(
+              pending.receipt.bikeModel.name,
+              formatCalendarDate(pending.receipt.startDate),
+              formatCalendarDate(pending.receipt.endDate),
+            )}
+          </Notice>
+          <div className="mt-3 flex flex-wrap gap-3">
+            <Button onClick={() => claim(pending)} pendingLabel={busy ? text.pending : undefined}>
+              {text.confirm}
+            </Button>
+            <Button variant="secondary" disabled={busy} onClick={forget}>
+              {text.dismiss}
+            </Button>
+          </div>
+        </section>
       )}
-    </div>
+    </>
   );
 }

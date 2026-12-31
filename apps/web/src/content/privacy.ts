@@ -20,8 +20,8 @@ export const privacy = {
       items: [
         "Ao pedir uma moto: nome, WhatsApp, moto, datas e valor. Servem para responder ao pedido e cuidar da locação.",
         "Ao criar uma conta, que é opcional: nome, WhatsApp, e-mail e senha. Servem para você entrar e acompanhar seus pedidos. A senha fica embaralhada: nem a equipe consegue ler.",
-        "Ao usar o site: um código criado a partir do endereço de internet do seu aparelho, para barrar abusos e tentativas de invasão.",
-        "Quando a equipe responde a um pedido: o que mudou, quando e por quem.",
+        "Ao usar o site: um código criado a partir do endereço de internet do seu aparelho, para barrar abusos. Ao tentar entrar ou criar conta, também um código criado a partir do e-mail digitado.",
+        "Quando a equipe ou você muda um pedido, ou a senha é trocada: o que mudou, quando e por quem.",
       ],
     },
     {
@@ -33,13 +33,13 @@ export const privacy = {
     {
       title: "Por quanto tempo",
       items: [
-        "Pedido que não virou locação: nome e WhatsApp são apagados 90 dias depois da data de retirada pedida.",
-        "Locação feita: nome e WhatsApp são apagados 5 anos depois da devolução, prazo da lei para reclamações de consumo.",
+        "Pedido que não virou locação: o nome e o WhatsApp dele são apagados 90 dias depois da data de retirada pedida.",
+        "Locação feita: o nome e o WhatsApp dela são apagados 5 anos depois da devolução, prazo da lei para reclamações de consumo.",
         "Conta: até você excluir.",
-        "Código do endereço de internet: cerca de 24 horas.",
+        "Códigos do endereço de internet e do e-mail digitado: cerca de 24 horas.",
       ],
       paragraphs: [
-        "Depois disso, o pedido continua nos nossos registros só com moto, datas e valor.",
+        "Depois disso, o pedido continua nos nossos registros com moto, datas, valor e o histórico de mudanças. Se você tem conta, ele também continua na sua lista, ligado a ela, até você excluir a conta.",
       ],
     },
     {
@@ -51,14 +51,14 @@ export const privacy = {
     {
       title: "Cookies",
       paragraphs: [
-        "Usamos um cookie só, para manter você na sua conta. Ele vence em 7 dias. O navegador também guarda o resumo do último pedido até você fechar a aba. Não há cookies de propaganda nem de medição.",
+        "Usamos um cookie só, para manter você na sua conta. Ele vence em 7 dias. O navegador também guarda o resumo dos pedidos que você acabou de fazer até você sair da conta ou fechar a aba. Não há cookies de propaganda nem de medição.",
       ],
     },
     {
       title: "Seus direitos",
       paragraphs: [
         "Você pode saber que dados temos, corrigir, pedir uma cópia, pedir que sejam apagados e perguntar com quem foram compartilhados. Em Minha conta você corrige nome e WhatsApp e exclui a conta na hora.",
-        "Ao excluir, apagamos os dados da conta e o contato dos pedidos que não viraram locação. O contato de uma locação feita fica até o fim do prazo de 5 anos.",
+        "Ao excluir, apagamos os dados da conta e o contato dos pedidos que não viraram locação. O contato de uma locação feita fica até o fim do prazo de 5 anos. O histórico de mudanças fica sem dizer quem você é.",
         "Se achar que não resolvemos, você pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD).",
       ],
     },

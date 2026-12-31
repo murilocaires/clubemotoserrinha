@@ -1,7 +1,9 @@
 import {
   changePasswordSchema,
+  createPasswordLinkSchema,
   errorSchema,
   loginSchema,
+  passwordLinkSchema,
   registerSchema,
   resetPasswordSchema,
   sessionUserSchema,
@@ -10,7 +12,7 @@ import type { Database } from "@clube/db";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { currentUser } from "../../access.ts";
-import { changePassword, login, register, resetPassword } from "./service.ts";
+import { changePassword, createPasswordLink, login, register, resetPassword } from "./service.ts";
 import { deleteSession, readToken, sessionCookie } from "./session.ts";
 
 interface Dependencies {
@@ -108,5 +110,24 @@ export const authRoutes: FastifyPluginAsyncZod<Dependencies> = async (
       await changePassword(db, currentUser(request), request.body, context);
       return reply.status(204).send(null);
     },
+  );
+
+  app.post(
+    "/admin/password-link",
+    {
+      config: { access: "admin" },
+      schema: {
+        body: createPasswordLinkSchema,
+        response: {
+          200: passwordLinkSchema,
+          400: errorSchema,
+          401: errorSchema,
+          403: errorSchema,
+          404: errorSchema,
+        },
+      },
+    },
+    (request) =>
+      createPasswordLink(db, request.body, { userId: currentUser(request).id, now: now() }),
   );
 };

@@ -8,7 +8,12 @@ export const accountSchema = z.object({ name: z.string(), email: z.string(), pho
 export type Account = z.infer<typeof accountSchema>;
 
 /** PUT /account */
-export const updateAccountSchema = z.object({ name: personNameSchema, phone: mobilePhoneSchema });
+export const updateAccountSchema = z.object({
+  name: personNameSchema,
+  phone: mobilePhoneSchema,
+  /** Obrigatória só ao mudar o WhatsApp: é nele que chega o link de nova senha (RP-25). */
+  password: z.string().max(200).optional(),
+});
 export type UpdateAccount = z.output<typeof updateAccountSchema>;
 
 /** POST /account/bookings/claim: só quem fez o pedido conhece a chave de envio (RP-23). */

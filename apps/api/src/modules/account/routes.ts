@@ -47,8 +47,17 @@ export const accountRoutes: FastifyPluginAsyncZod<Dependencies> = async (
 
   app.put(
     "/account",
-    { config, schema: { body: updateAccountSchema, response: { 200: accountSchema, ...errors } } },
-    (request) => updateAccount(db, currentUser(request).id, request.body),
+    {
+      config,
+      schema: {
+        body: updateAccountSchema,
+        response: { 200: accountSchema, ...errors, 429: errorSchema },
+      },
+    },
+    (request) => {
+      const context = { now: now(), ip: request.ip, hashSecret };
+      return updateAccount(db, currentUser(request), request.body, context);
+    },
   );
 
   app.get(

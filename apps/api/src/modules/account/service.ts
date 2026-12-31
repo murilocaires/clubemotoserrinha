@@ -7,9 +7,12 @@ import {
   type UpdateAccount,
 } from "@clube/contracts";
 import type { Database, Prisma } from "@clube/db";
+import { unauthenticated } from "../../access.ts";
 import { fromDatabaseDate, toDatabaseDate } from "../../dates.ts";
 import { HttpError } from "../../errors.ts";
 import { isLate } from "../admin-bookings/service.ts";
+import { type Context, confirmPassword } from "../auth/service.ts";
+import { type CurrentUser, lockActiveUser } from "../auth/session.ts";
 
 /** Tempo para criar a conta depois de pedir sem ela. */
 const CLAIM_WINDOW_MS = 24 * 3600_000;
@@ -23,8 +26,21 @@ export async function getAccount(db: Database, id: string): Promise<Account> {
   return { ...user, phone: user.phone ?? "" };
 }
 
-export async function updateAccount(db: Database, id: string, data: UpdateAccount) {
-  await db.user.update({ where: { id }, data });
+export async function updateAccount(
+  db: Database,
+  user: CurrentUser,
+  { name, phone, password }: UpdateAccount,
+  context: Context,
+): Promise<Account> {
+  const { id } = user;
+  const phoneChanged = (await getAccount(db, id)).phone !== phone;
+  // Quem acha a conta aberta não leva para outro número o link de nova senha.
+  if (phoneChanged) await confirmPassword(db, user, password ?? "", context);
+  await db.$transaction(async (tx) => {
+    if (!(await lockActiveUser(tx, id))) throw unauthenticated();
+    await tx.user.update({ where: { id }, data: { name, phone } });
+    if (phoneChanged) await tx.passwordReset.deleteMany({ where: { userId: id } });
+  });
   return getAccount(db, id);
 }
 
@@ -153,15 +169,23 @@ export async function claimBooking(
   idempotencyKey: string,
   now: Date,
 ): Promise<void> {
-  const { count } = await db.booking.updateMany({
-    where: {
-      idempotencyKey,
-      createdAt: { gt: new Date(now.getTime() - CLAIM_WINDOW_MS) },
-      OR: [{ customerId: null }, { customerId }],
-    },
-    data: { customerId },
+  await db.$transaction(async (tx) => {
+    if (!(await lockActiveUser(tx, customerId))) throw unauthenticated();
+    const { count } = await tx.booking.updateMany({
+      where: {
+        idempotencyKey,
+        createdAt: { gt: new Date(now.getTime() - CLAIM_WINDOW_MS) },
+        OR: [{ customerId: null }, { customerId }],
+      },
+      data: { customerId },
+    });
+    if (count > 0) return;
+    throw new HttpError(
+      404,
+      "NOT_FOUND",
+      "Não dá mais para trazer este pedido para a conta. Ele continua valendo: a equipe responde pelo WhatsApp.",
+    );
   });
-  if (count === 0) throw notFound();
 }
 
 /**
@@ -171,7 +195,7 @@ export async function claimBooking(
 export async function deleteAccount(db: Database, id: string, now: Date): Promise<void> {
   await db.$transaction(async (tx) => {
     // Quem estiver pedindo com esta conta agora espera; o pedido aparece na conferência abaixo.
-    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${id}::uuid FOR UPDATE`;
+    if (!(await lockActiveUser(tx, id))) throw unauthenticated();
     const open = await tx.booking.count({
       where: { customerId: id, ...currentWhere(todayInBahia(now)) },
     });

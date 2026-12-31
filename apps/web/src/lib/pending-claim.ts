@@ -1,21 +1,25 @@
-import { z } from "zod";
+import { bookingReceiptSchema, claimBookingSchema } from "@clube/contracts";
+import type { z } from "zod";
 
 const KEY = "clube:pedido-sem-conta";
+const pendingClaimSchema = claimBookingSchema.extend({ receipt: bookingReceiptSchema });
+export type PendingClaim = z.infer<typeof pendingClaimSchema>;
 
-// Chave de envio do pedido que a pessoa quer acompanhar. Só é guardada quando ela toca em
-// "Criar conta" ou "Entrar" na confirmação: em aparelho dividido, outro não herda o pedido.
+// Pedido que a pessoa quer acompanhar, guardado quando ela toca em "Criar conta" ou "Entrar" na
+// confirmação. Em aparelho dividido pode sobrar para outra pessoa: a tela pergunta antes de ligar.
 
-export function readPendingClaim(): string | null {
+export function readPendingClaim(): PendingClaim | null {
   try {
-    return z.uuidv4().safeParse(sessionStorage.getItem(KEY)).data ?? null;
+    const stored: unknown = JSON.parse(sessionStorage.getItem(KEY) ?? "null");
+    return pendingClaimSchema.safeParse(stored).data ?? null;
   } catch {
     return null;
   }
 }
 
-export function savePendingClaim(idempotencyKey: string) {
+export function savePendingClaim(claim: PendingClaim) {
   try {
-    sessionStorage.setItem(KEY, idempotencyKey);
+    sessionStorage.setItem(KEY, JSON.stringify(claim));
   } catch {}
 }
 

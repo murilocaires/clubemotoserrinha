@@ -73,6 +73,7 @@ test("cria a conta, entra e muda os próprios dados", async () => {
     payload: {
       name: "Outro Nome",
       phone: "(75) 90000-1234",
+      password: customer.password,
       email: "x@example.com",
       role: "ADMIN",
     },
@@ -142,8 +143,10 @@ test("pedido feito com a conta entra na lista; feito sem ela, só com a chave de
   const model = await createModel(db);
   const withAccount = bookingInput(model.slug);
   const without = bookingInput(model.slug);
-  expect((await post("/bookings", withAccount, customer.cookie)).statusCode).toBe(201);
-  expect((await post("/bookings", without)).statusCode).toBe(201);
+  const linked = await post("/bookings", withAccount, customer.cookie);
+  expect(linked.json()).toMatchObject({ inAccount: true });
+  expect((await post("/bookings", withAccount)).json()).toMatchObject({ inAccount: false });
+  expect((await post("/bookings", without)).json()).toMatchObject({ inAccount: false });
   // Sessão inválida ou da equipe não impede de pedir.
   expect((await post("/bookings", bookingInput(model.slug), admin.cookie)).statusCode).toBe(201);
   expect(await db.booking.count({ where: { modelId: model.id, customerId: { not: null } } })).toBe(
@@ -227,7 +230,7 @@ test("o link da equipe troca a senha uma vez e derruba as sessões", async () =>
   const customer = await createCustomer();
   // O WhatsApp do pedido é de outra pessoa: o link vai ao da conta.
   const booking = await createBooking(customer.id);
-  const link = () => post(`/admin/bookings/${booking.id}/password-link`, {}, admin.cookie);
+  const link = () => post("/admin/password-link", { bookingId: booking.id }, admin.cookie);
   const reset = (token: string, password = "uma nova senha") =>
     post("/auth/reset-password", { token, password });
 
@@ -254,13 +257,15 @@ test("o link da equipe troca a senha uma vez e derruba as sessões", async () =>
 test("o link vence em 24 horas e só existe para pedido com conta de cliente", async () => {
   const customer = await createCustomer();
   const booking = await createBooking(customer.id);
-  const url = (id: string) => `/admin/bookings/${id}/password-link`;
-  expect((await post(url(booking.id), {}, customer.cookie)).statusCode).toBe(403);
+  const link = (body: object, cookie = admin.cookie) => post("/admin/password-link", body, cookie);
+  expect((await link({ bookingId: booking.id }, customer.cookie)).statusCode).toBe(403);
   const loose = await createBooking(null);
-  expect((await post(url(loose.id), {}, admin.cookie)).statusCode).toBe(409);
-  expect((await post(url(randomUUID()), {}, admin.cookie)).statusCode).toBe(404);
+  expect((await link({ bookingId: loose.id })).statusCode).toBe(404);
+  expect((await link({ bookingId: randomUUID() })).statusCode).toBe(404);
 
-  const { token } = (await post(url(booking.id), {}, admin.cookie)).json();
+  expect((await link({ email: admin.email })).statusCode).toBe(404);
+
+  const { token } = (await link({ email: ` ${customer.email.toUpperCase()}` })).json();
   now = new Date(NOW.getTime() + 24 * 3600_000 + 1);
   const late = await post("/auth/reset-password", { token, password: "uma nova senha" });
   now = NOW;
@@ -329,4 +334,84 @@ test("o contato da locação concluída é apagado depois de 5 anos", async () =
     (await db.booking.findUniqueOrThrow({ where: { id } })).customerPhone;
   expect(await phoneOf(old.id)).toBeNull();
   expect(await phoneOf(recent.id)).toBe(recent.customerPhone);
+});
+
+const changeAccount = (cookie: string, payload: object) =>
+  app.inject({
+    method: "PUT",
+    url: "/account",
+    headers: { cookie, "x-forwarded-for": randomIp() },
+    payload,
+  });
+
+test("mudar o WhatsApp exige a senha; mudar só o nome, não", async () => {
+  const { cookie, phone, password } = await createCustomer();
+  expect((await changeAccount(cookie, { name: "Novo", phone })).statusCode).toBe(200);
+  const other = { name: "Novo", phone: randomPhone() };
+  expect((await changeAccount(cookie, other)).json().fields).toHaveProperty("password");
+  const wrong = await changeAccount(cookie, { ...other, password: "errada" });
+  expect(wrong.json().fields).toHaveProperty("password");
+  expect((await changeAccount(cookie, { ...other, password })).statusCode).toBe(200);
+});
+
+test("só o último link vale, e trocar a senha ou o WhatsApp anula o que existir", async () => {
+  const customer = await createCustomer();
+  const link = () => post("/admin/password-link", { email: customer.email }, admin.cookie);
+  const count = () => db.passwordReset.count({ where: { userId: customer.id } });
+  await Promise.all([link(), link(), link(), link()]);
+  expect(await count()).toBe(1);
+  const { name, password } = customer;
+  await changeAccount(customer.cookie, { name, phone: randomPhone(), password });
+  expect(await count()).toBe(0);
+  await link();
+  const change = { currentPassword: password, newPassword: "outra moto 9" };
+  expect((await post("/auth/password", change, customer.cookie)).statusCode).toBe(204);
+  expect(await count()).toBe(0);
+});
+
+test("nada volta para a conta excluída, mesmo ao mesmo tempo", async () => {
+  const model = await createModel(db);
+  for (let round = 0; round < 6; round++) {
+    const { id, cookie, password, phone } = await createCustomer();
+    const input = bookingInput(model.slug);
+    const loose = await createBooking(null, { createdAt: NOW });
+    const [removed, others] = await Promise.all([
+      post("/account/delete", { password }, cookie),
+      // A conferência da senha é lenta: espera um pouco para as gravações se cruzarem.
+      new Promise((resolve) => setTimeout(resolve, round * 8)).then(() =>
+        Promise.all([
+          changeAccount(cookie, { name: "Nome Novo", phone }),
+          post("/bookings", input, cookie),
+          post("/account/bookings/claim", { idempotencyKey: loose.idempotencyKey }, cookie),
+        ]),
+      ),
+    ]);
+    const user = await db.user.findUniqueOrThrow({ where: { id } });
+    const linked = await db.booking.count({ where: { customerId: id } });
+    for (const { statusCode } of others) expect([200, 201, 204, 401]).toContain(statusCode);
+    if (removed.statusCode === 204) {
+      expect(user).toMatchObject({ name: "Conta excluída", phone: null });
+      expect(linked).toBe(0);
+    } else {
+      expect(removed.statusCode).toBe(409);
+      expect(user.isActive).toBe(true);
+    }
+  }
+});
+
+test("reserva confirmada e nunca retirada também perde o contato em 90 dias", async () => {
+  const model = await createModel(db);
+  const booking = await createBooking(null, {
+    modelId: model.id,
+    bikeId: model.bikes[0]?.id,
+    status: "CONFIRMED",
+    startDate: day("2011-01-01"),
+    endDate: day("2011-01-02"),
+  });
+  const contactAt = async (date: string) => {
+    await deleteExpiredPersonalData(db, new Date(`${date}T12:00:00Z`));
+    return (await db.booking.findUniqueOrThrow({ where: { id: booking.id } })).customerPhone;
+  };
+  expect(await contactAt("2011-04-01")).toBe(booking.customerPhone);
+  expect(await contactAt("2011-04-02")).toBeNull();
 });

@@ -1,5 +1,6 @@
 import {
   type ChangePassword,
+  type CreatePasswordLink,
   type Login,
   MIN_PASSWORD_LENGTH,
   passwordTooShort,
@@ -7,10 +8,18 @@ import {
   type ResetPassword,
 } from "@clube/contracts";
 import { type Database, isUniqueViolation } from "@clube/db";
+import { unauthenticated } from "../../access.ts";
 import { HttpError } from "../../errors.ts";
 import { hashIp, hashValue } from "../bookings/ip.ts";
 import { hashPassword, verifyPassword } from "./password.ts";
-import { type CurrentUser, createSession, deleteOtherSessions, hashToken } from "./session.ts";
+import {
+  type CurrentUser,
+  createSession,
+  deleteOtherSessions,
+  hashToken,
+  lockActiveUser,
+  newToken,
+} from "./session.ts";
 
 const WINDOW_MS = 15 * 60_000;
 export const MAX_ATTEMPTS = 5;
@@ -18,7 +27,7 @@ export const MAX_ATTEMPTS_PER_IP = 30;
 
 const wrongCredentials = () => new HttpError(401, "UNAUTHENTICATED", "E-mail ou senha incorretos.");
 
-interface Context {
+export interface Context {
   now: Date;
   ip: string;
   hashSecret: string;
@@ -74,6 +83,37 @@ export async function register(
   }
 }
 
+const PASSWORD_LINK_MS = 24 * 3600_000;
+
+/** Link de nova senha para a equipe enviar (RP-25). Vai ao WhatsApp da conta, não ao do pedido. */
+export async function createPasswordLink(
+  db: Database,
+  target: CreatePasswordLink,
+  { userId, now }: { userId: string; now: Date },
+) {
+  const noAccount = () => new HttpError(404, "NOT_FOUND", "Nenhuma conta de cliente encontrada.");
+  const where =
+    "email" in target ? { email: target.email } : { bookings: { some: { id: target.bookingId } } };
+  const customer = await db.user.findFirst({
+    where: { ...where, role: "CUSTOMER", isActive: true },
+    select: { id: true },
+  });
+  if (!customer) throw noAccount();
+  const token = newToken();
+  return db.$transaction(async (tx) => {
+    // Um de cada vez, para só o último link valer.
+    if (!(await lockActiveUser(tx, customer.id))) throw noAccount();
+    const { id, name, phone } = await tx.user.findUniqueOrThrow({ where: { id: customer.id } });
+    if (!phone) throw noAccount();
+    await tx.passwordReset.deleteMany({ where: { userId: id } });
+    const expiresAt = new Date(now.getTime() + PASSWORD_LINK_MS);
+    await tx.passwordReset.create({ data: { tokenHash: hashToken(token), userId: id, expiresAt } });
+    const entry = { userId, action: "passwordLink", entity: "USER", entityId: id };
+    await tx.auditLog.create({ data: { ...entry, changes: {}, createdAt: now } });
+    return { token, name, phone };
+  });
+}
+
 /** Link enviado pela equipe (RP-25): vale uma vez e derruba todas as sessões. */
 export async function resetPassword(
   db: Database,
@@ -90,6 +130,8 @@ export async function resetPassword(
     const reset = await tx.passwordReset.findUnique({ where, select: { userId: true } });
     if (!reset) throw invalidLink();
     const { userId } = reset;
+    // Primeiro a conta, depois o link: a mesma ordem de quem gera outro link.
+    if (!(await lockActiveUser(tx, userId))) throw invalidLink();
     // Quem usa o mesmo link ao mesmo tempo espera aqui e encontra o link já apagado.
     const { count } = await tx.passwordReset.deleteMany({ where });
     if (count === 0) throw invalidLink();
@@ -119,7 +161,8 @@ export async function changePassword(
     new HttpError(400, "INVALID_INPUT", "Confira a senha atual.", {
       fields: { currentPassword: "A senha atual não confere." },
     });
-  const user = await db.user.findUniqueOrThrow({ where: { id }, select: { passwordHash: true } });
+  const user = await db.user.findUnique({ where: { id, isActive: true } });
+  if (!user) throw unauthenticated();
   if (!(await verifyPassword(user.passwordHash, currentPassword))) throw wrongPassword();
   const passwordHash = await hashPassword(newPassword);
   await db.$transaction(async (tx) => {
@@ -128,6 +171,8 @@ export async function changePassword(
     const { count } = await tx.user.updateMany({ where, data: { passwordHash } });
     if (count === 0) throw wrongPassword();
     await deleteOtherSessions(tx, id, token);
+    // Um link pedido antes não desfaz a troca.
+    await tx.passwordReset.deleteMany({ where: { userId: id } });
     const entry = { userId: id, entity: "USER", entityId: id, action: "password" };
     await tx.auditLog.create({ data: { ...entry, changes: {}, createdAt: now } });
   });
@@ -171,7 +216,8 @@ export async function confirmPassword(
 ): Promise<void> {
   const emailHash = hashValue(email, hashSecret);
   await registerAttempt(db, { emailHash, ipHash: hashIp(ip, hashSecret), createdAt: now });
-  const user = await db.user.findUniqueOrThrow({ where: { id }, select: { passwordHash: true } });
+  const user = await db.user.findUnique({ where: { id, isActive: true } });
+  if (!user) throw unauthenticated();
   if (await verifyPassword(user.passwordHash, password)) return;
   const message = "A senha não confere.";
   throw new HttpError(400, "INVALID_INPUT", message, { fields: { password: message } });

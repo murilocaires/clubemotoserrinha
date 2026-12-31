@@ -50,6 +50,10 @@ test("CA-1 e 3: pede sem conta, cria a conta na confirmação e o pedido aparece
   await page.keyboard.press("Enter");
 
   await expect(page).toHaveURL(/\/app$/);
+  await expect(page.getByText("Este pedido é seu?")).toBeVisible();
+  await expectNoSideScroll(page);
+  await panel(page).button("Sim, trazer para a conta").click();
+  await expect(page.locator(":focus")).toContainText("O pedido agora está na sua conta.");
   await expect(page.getByRole("link", { name: model.name })).toBeVisible();
   await expect(page.getByText("Aguardando resposta")).toBeVisible();
   await expectNoSideScroll(page);
@@ -131,14 +135,18 @@ test("CA-8 e 10: muda os dados e exclui a conta", async ({ page, customer }) => 
   await page.getByRole("link", { name: "Meus dados" }).click();
   await expect(panel(page).heading("Meus dados")).toBeVisible();
   await expectNoSideScroll(page);
-  await page.getByLabel("WhatsApp").fill("123");
+  const phone = page.getByLabel("WhatsApp", { exact: true });
+  await phone.fill("123");
   await panel(page).button("Salvar dados").click();
-  await expect(page.getByLabel("WhatsApp")).toBeFocused();
-  await page.getByLabel("WhatsApp").fill("(75) 90000-1234");
+  await expect(phone).toBeFocused();
+  await phone.fill("(75) 90000-1234");
+  await panel(page).button("Salvar dados").click();
+  await expect(page.getByText("A senha não confere.")).toBeVisible();
+  await page.getByLabel("Sua senha, para mudar o WhatsApp").fill(customer.password);
   await panel(page).button("Salvar dados").click();
   await expect(page.getByText("Dados salvos.")).toBeVisible();
   await page.reload();
-  await expect(page.getByLabel("WhatsApp")).toHaveValue("(75) 90000-1234");
+  await expect(phone).toHaveValue("(75) 90000-1234");
 
   await panel(page).button("Excluir minha conta").click();
   const password = page.getByLabel("Senha", { exact: true });
@@ -177,13 +185,22 @@ test("CA-9: a equipe gera o link e o cliente cria outra senha", async ({
   const [link = ""] = chat.searchParams.get("text")?.match(/http\S+/) ?? [];
   await expectNoSideScroll(page);
 
+  await page.goto("/admin/clientes");
+  await page.getByLabel("E-mail da conta").fill(customer.email);
+  await panel(page).button("Esqueceu a senha? Gerar link").click();
+  await expect(send).toBeFocused();
+  await expectNoSideScroll(page);
+  const newer = new URL((await send.getAttribute("href")) ?? "").searchParams.get("text");
+  const [newerLink = ""] = newer?.match(/http\S+/) ?? [];
+  expect(newerLink).not.toBe(link);
+
   await page.context().clearCookies();
   await page.goto("/nova-senha");
   await page.getByLabel("Nova senha").fill("outra moto 9");
   await panel(page).button("Salvar senha").click();
   await expect(page.getByText("Este link está incompleto.")).toBeVisible();
   await page.goto("about:blank");
-  await page.goto(link);
+  await page.goto(newerLink);
   await page.getByLabel("Nova senha").fill("outra moto 9");
   await panel(page).button("Salvar senha").click();
   await expect(page.getByText("Senha criada.")).toBeVisible();
@@ -200,4 +217,23 @@ test("CA-11: a página de privacidade abre pelo rodapé", async ({ page }) => {
   await expect(panel(page).heading("Privacidade")).toBeVisible();
   await expect(page.getByText("5 anos depois da devolução")).toBeVisible();
   await expectNoSideScroll(page);
+});
+
+test("sair da conta não deixa o pedido na aba para a próxima pessoa", async ({
+  page,
+  customer,
+  createModel,
+}) => {
+  const { url } = await createModel();
+  await register(page, customer);
+  await openAvailable(page, url(day(2), day(7)));
+  await screen(page).submit.click();
+  await expect(page.getByText("Este pedido está na sua conta.")).toBeVisible();
+  await page.reload();
+  await expect(screen(page).confirmed).toBeVisible();
+  await expect(page.getByText("Este pedido está na sua conta.")).toHaveCount(0);
+  await page.goto("/app");
+  await page.getByRole("button", { name: "Sair" }).click();
+  await expect(page).toHaveURL(/\/entrar$/);
+  expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
 });

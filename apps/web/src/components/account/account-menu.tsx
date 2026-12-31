@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { account } from "@/content/account";
 import { signOut } from "@/lib/panel-client";
+import { clearTab } from "@/lib/receipt-storage";
 
 const text = account.menu;
 const links = [
@@ -27,6 +28,7 @@ export function AccountMenu() {
     setExit("sending");
     const result = await signOut();
     if (result.kind !== "done") return setExit("failed");
+    clearTab();
     router.replace("/entrar");
     router.refresh();
   }

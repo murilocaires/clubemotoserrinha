@@ -45,7 +45,7 @@ test.each(["", "90000-0000", "(75) 3261-0000", "(05) 90000-0000", "+1 75 90000-0
 test("limpa o nome e recusa nome vazio ou com caractere de controle", () => {
   expect(createBookingSchema.parse(valid).name).toBe("Pessoa Fictícia");
   const empty = createBookingSchema.safeParse({ ...valid, name: "   " });
-  expect(empty.error?.issues).toMatchObject([{ path: ["name"], message: "Preencha este campo." }]);
+  expect(empty.error?.issues).toMatchObject([{ path: ["name"], message: "Digite seu nome." }]);
   expect(createBookingSchema.safeParse({ ...valid, name: "a\u0000b" }).success).toBe(false);
 });
 
@@ -56,6 +56,7 @@ test("a resposta do pedido descarta nome e telefone", () => {
     startDate: "2027-03-10",
     endDate: "2027-03-15",
     totalCents: 30000,
+    inAccount: false,
   };
   expect(bookingReceiptSchema.parse({ ...receipt, name: "x", phone: "y" })).toEqual(receipt);
 });

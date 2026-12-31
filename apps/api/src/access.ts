@@ -16,7 +16,7 @@ declare module "fastify" {
   }
 }
 
-const unauthenticated = () =>
+export const unauthenticated = () =>
   new HttpError(401, "UNAUTHENTICATED", "Entre na sua conta para continuar.");
 
 /** Quem está usando uma rota não pública. */

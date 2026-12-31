@@ -56,7 +56,14 @@ export const resetPasswordSchema = z.object({
 });
 export type ResetPassword = z.output<typeof resetPasswordSchema>;
 
-/** Resposta de POST /admin/bookings/:id/password-link */
+/** POST /admin/password-link: a conta ligada a um pedido, ou a do e-mail informado pelo cliente. */
+export const createPasswordLinkSchema = z.union([
+  z.object({ bookingId: z.uuid() }),
+  z.object({ email: emailSchema }),
+]);
+export type CreatePasswordLink = z.output<typeof createPasswordLinkSchema>;
+
+/** Resposta de POST /admin/password-link */
 export const passwordLinkSchema = z.object({
   token: z.string(),
   name: z.string(),

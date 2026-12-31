@@ -37,7 +37,6 @@ export function BookingFlow({ slug, today, account }: BookingFlowProps) {
         receipt={view.receipt}
         phone={view.phone}
         idempotencyKey={view.idempotencyKey}
-        hasAccount={account !== null}
         onNewRequest={() => {
           clearReceipt(slug);
           // Datas buscadas depois do pedido continuam valendo; as do próprio pedido, não.

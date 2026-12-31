@@ -43,7 +43,7 @@ O site de referência (`docs/referencia/analise.md`) é só uma ideia base. Cál
 | RP-22 | O cliente cria a conta com nome, WhatsApp, e-mail e senha de ao menos 8 caracteres. A conta é opcional para pedir. | Sem serviço pago de envio; mantém o pedido rápido (RP-04) |
 | RP-23 | A conta mostra só os pedidos feitos com ela, ou ligados a ela por quem acabou de pedir. Ter o mesmo WhatsApp não basta. | O número digitado não prova quem é a pessoa |
 | RP-24 | O cliente cancela sozinho o pedido ainda sem resposta. Depois de confirmado, fala com a equipe. | Libera a equipe sem mexer em moto já separada |
-| RP-25 | Quem esqueceu a senha pede à equipe, que envia ao WhatsApp da conta um link de uso único, válido por 24 horas. | Recupera o acesso sem serviço de e-mail |
+| RP-25 | Quem esqueceu a senha pede à equipe, que gera pelo pedido ou pelo e-mail da conta e envia ao WhatsApp da conta um link de uso único, válido por 24 horas. Mudar esse WhatsApp exige a senha. | Recupera o acesso sem serviço de e-mail |
 | RP-26 | Nome e WhatsApp de locação concluída são apagados 5 anos depois da devolução. | Prazo do Código de Defesa do Consumidor para reclamar de dano; depois disso não há motivo para guardar |
 | RP-27 | O cliente exclui a própria conta, com a senha, se não tiver pedido em aberto. Somem nome, e-mail, WhatsApp e senha da conta e o contato dos pedidos que não viraram locação. | Direito de eliminação (LGPD) sem depender da equipe |
 

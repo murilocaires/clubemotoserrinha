@@ -14,19 +14,12 @@ type ConfirmationProps = {
   receipt: BookingReceipt;
   /** Como a pessoa digitou. Ausente em pedido retomado. */
   phone?: string | undefined;
-  /** Ausente em pedido retomado: aí não há como ligá-lo a uma conta. */
+  /** Ausente em pedido retomado: aí não se sabe se ele está em alguma conta. */
   idempotencyKey?: string | undefined;
-  hasAccount: boolean;
   onNewRequest: () => void;
 };
 
-export function Confirmation({
-  receipt,
-  phone,
-  idempotencyKey,
-  hasAccount,
-  onNewRequest,
-}: ConfirmationProps) {
+export function Confirmation({ receipt, phone, idempotencyKey, onNewRequest }: ConfirmationProps) {
   const title = useRef<HTMLHeadingElement>(null);
   const isNew = phone !== undefined;
   const notice = isNew ? text.pending : text.resumed;
@@ -59,20 +52,20 @@ export function Confirmation({
           ...(isNew ? [{ label: text.fields.phone, value: phone }] : []),
         ]}
       />
-      {(hasAccount || idempotencyKey) && (
+      {idempotencyKey && (
         <section className="rounded-card border border-border bg-surface-soft p-5">
           <h3 className="font-bold">{text.follow.title}</h3>
           <p className="mt-1 text-sm text-text-muted">
-            {hasAccount ? text.follow.withAccount : text.follow.withoutAccount}
+            {receipt.inAccount ? text.follow.withAccount : text.follow.withoutAccount}
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
-            {(hasAccount ? text.follow.accountLinks : text.follow.visitorLinks).map(
+            {(receipt.inAccount ? text.follow.accountLinks : text.follow.visitorLinks).map(
               ({ href, label }) => (
                 <Link
                   key={href}
                   href={href}
                   // Leva a chave do envio para ligar este pedido à conta.
-                  onClick={() => idempotencyKey && savePendingClaim(idempotencyKey)}
+                  onClick={() => receipt.inAccount || savePendingClaim({ idempotencyKey, receipt })}
                   className={`flex-1 whitespace-nowrap ${buttonVariants.secondary}`}
                 >
                   {label}

@@ -3,6 +3,7 @@ import {
   type BikeStatus,
   type ChangeBooking,
   type ChangePassword,
+  type CreatePasswordLink,
   errorSchema,
   type Login,
   type Register,
@@ -54,8 +55,8 @@ export const deleteAccount = (password: string) =>
 export const claimBooking = (idempotencyKey: string) =>
   send("POST", "/api/account/bookings/claim", { idempotencyKey });
 export const cancelMyBooking = (id: string) => send("POST", `/api/account/bookings/${id}/cancel`);
-export const createPasswordLink = (bookingId: string) =>
-  send("POST", `/api/admin/bookings/${bookingId}/password-link`);
+export const createPasswordLink = (target: CreatePasswordLink) =>
+  send("POST", "/api/admin/password-link", target);
 export const signOut = () => send("POST", "/api/auth/logout");
 export const changePassword = (passwords: ChangePassword) =>
   send("POST", "/api/auth/password", passwords);

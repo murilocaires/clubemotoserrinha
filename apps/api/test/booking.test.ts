@@ -177,6 +177,7 @@ describe("pedido", () => {
       startDate: "2027-03-10",
       endDate: "2027-03-18",
       totalCents: 41000,
+      inAccount: false,
     });
     const saved = await db.booking.findUniqueOrThrow({ where: { code: receipt.code } });
     expect(saved).toMatchObject({

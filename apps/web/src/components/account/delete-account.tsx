@@ -11,6 +11,7 @@ import { account } from "@/content/account";
 import { useFieldErrors } from "@/lib/form-fields";
 import { useHydrated } from "@/lib/hydrated";
 import { deleteAccount } from "@/lib/panel-client";
+import { clearTab } from "@/lib/receipt-storage";
 
 const text = account.remove;
 
@@ -33,6 +34,7 @@ export function DeleteAccount() {
     setSending(true);
     const result = await deleteAccount(data.password);
     if (result.kind === "done" || result.kind === "unauthenticated") {
+      clearTab();
       router.replace(result.kind === "done" ? "/" : "/entrar");
       router.refresh();
       return;

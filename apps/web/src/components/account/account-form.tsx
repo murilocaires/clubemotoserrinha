@@ -1,7 +1,7 @@
 "use client";
 
 import { type Account, updateAccountSchema } from "@clube/contracts";
-import type { FormEvent } from "react";
+import { type FormEvent, useState } from "react";
 import { OutcomeMessage } from "@/components/common/outcome";
 import { useSave } from "@/components/common/use-save";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,8 @@ export function AccountForm({ account }: { account: Account }) {
   const hydrated = useHydrated();
   const { busy, outcome, setOutcome, save } = useSave();
   const { errors, show, parse } = useFieldErrors();
+  const [phone, setPhone] = useState(formatPhone(account.phone));
+  const phoneChanged = phone !== formatPhone(account.phone);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -28,6 +30,7 @@ export function AccountForm({ account }: { account: Account }) {
     if (!data) return;
     const result = await save(() => updateAccount(data), text.saved, text.failed);
     if (result?.kind === "refused") show(form, result.fields);
+    if (result?.kind === "done") setPhone(formatPhone(data.phone));
   }
 
   return (
@@ -46,12 +49,23 @@ export function AccountForm({ account }: { account: Account }) {
         name="phone"
         type="tel"
         label={text.phone}
-        defaultValue={formatPhone(account.phone)}
+        value={phone}
+        onChange={(event) => setPhone(event.target.value)}
         autoComplete="tel"
         required
         disabled={!hydrated}
         error={errors.phone}
       />
+      {phoneChanged && (
+        <Field
+          name="password"
+          type="password"
+          label={text.phonePassword}
+          autoComplete="current-password"
+          required
+          error={errors.password}
+        />
+      )}
       <Field label={text.email} value={account.email} help={text.emailHelp} readOnly />
       <OutcomeMessage outcome={outcome} />
       <Button type="submit" disabled={!hydrated} pendingLabel={busy ? text.saving : undefined}>

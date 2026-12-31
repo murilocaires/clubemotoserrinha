@@ -50,6 +50,8 @@ export const bookingReceiptSchema = z.object({
   startDate: calendarDateSchema,
   endDate: calendarDateSchema,
   totalCents: z.int().positive(),
+  /** O pedido entrou na conta de quem o enviou. */
+  inAccount: z.boolean(),
 });
 export type BookingReceipt = z.infer<typeof bookingReceiptSchema>;
 

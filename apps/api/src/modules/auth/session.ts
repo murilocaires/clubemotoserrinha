@@ -61,3 +61,10 @@ export const deleteSession = (db: Database, token: string) =>
 
 export const deleteOtherSessions = (db: DatabaseClient, userId: string, token: string) =>
   db.session.deleteMany({ where: { userId, tokenHash: { not: hashToken(token) } } });
+
+/** Segura a conta até o fim da transação: a exclusão dela não passa no meio. */
+export async function lockActiveUser(tx: DatabaseClient, id: string): Promise<boolean> {
+  const rows = await tx.$queryRaw<unknown[]>`
+    SELECT id FROM "User" WHERE id = ${id}::uuid AND "isActive" FOR UPDATE`;
+  return rows.length > 0;
+}

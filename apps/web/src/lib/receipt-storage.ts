@@ -1,6 +1,8 @@
 import { type BookingReceipt, bookingReceiptSchema } from "@clube/contracts";
 
-const keyFor = (slug: string) => `clube:pedido:${slug}`;
+/** Prefixo de tudo o que o site guarda na aba. */
+const PREFIX = "clube:";
+const keyFor = (slug: string) => `${PREFIX}pedido:${slug}`;
 
 // O navegador pode negar o armazenamento. Sem ele, só se perde a retomada ao recarregar.
 
@@ -23,5 +25,14 @@ export function saveReceipt(slug: string, receipt: BookingReceipt) {
 export function clearReceipt(slug: string) {
   try {
     sessionStorage.removeItem(keyFor(slug));
+  } catch {}
+}
+
+/** Ao sair da conta, os pedidos não ficam para a próxima pessoa que usar o aparelho. */
+export function clearTab() {
+  try {
+    for (const key of Object.keys(sessionStorage)) {
+      if (key.startsWith(PREFIX)) sessionStorage.removeItem(key);
+    }
   } catch {}
 }

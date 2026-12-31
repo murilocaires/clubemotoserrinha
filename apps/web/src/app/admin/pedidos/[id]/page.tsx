@@ -66,7 +66,12 @@ export default async function BookingPage({ params }: Props) {
             ) : (
               <p className="mt-2 text-text-muted">{text.contactDeleted}</p>
             )}
-            {booking.hasAccount && <PasswordLink bookingId={booking.id} />}
+            {booking.hasAccount && (
+              <div className="mt-5 space-y-3 border-panel-border border-t pt-4">
+                <p className="text-text-muted">{panel.passwordLink.hasAccount}</p>
+                <PasswordLink bookingId={booking.id} />
+              </div>
+            )}
           </div>
         </PanelBox>
 

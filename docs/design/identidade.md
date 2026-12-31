@@ -16,4 +16,4 @@
 | Nome e WhatsApp no próprio cartão da moto, sem janela por cima | Menos um passo, e o teclado do celular não cobre a janela |
 | Resposta sobre o cálculo reescrita | O preço aqui é a combinação mais barata (RP-02) |
 
-As fotos vieram do site de referência a pedido do dono. **Antes de publicar, confirmar o direito de uso** (foto da abertura e imagens dos fabricantes) ou trocar pelas fotos reais da frota.
+As fotos vieram do site de referência a pedido do dono. O dono confirmou ter o direito de usá-las (31/12/2026).

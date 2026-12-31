@@ -10,10 +10,13 @@ const RENTAL_RETENTION_YEARS = 5;
 const INTERVAL_MS = 5 * 60_000;
 
 const hasContact = {
-  OR: [{ customerName: { not: null } }, { customerPhone: { not: null } }],
+  NOT: { customerName: null, customerPhone: null },
 };
 
-/** Apaga sessões e links de senha vencidos, tentativas de entrar e o IP depois de 24 h e o contato de quem não alugou 90 dias após a retirada (RP-14) e o de quem alugou depois de 5 anos (RP-26). */
+/**
+ * Apaga sessões e links de senha vencidos; tentativas de entrar e IP depois de 24 h; o contato
+ * de quem não alugou, 90 dias após a retirada (RP-14), e o de quem alugou, após 5 anos (RP-26).
+ */
 export async function deleteExpiredPersonalData(db: Database, now: Date): Promise<void> {
   await db.booking.updateMany({
     where: { ipHash: { not: null }, createdAt: { lt: new Date(now.getTime() - LIMIT_WINDOW_MS) } },
@@ -31,7 +34,11 @@ export async function deleteExpiredPersonalData(db: Database, now: Date): Promis
   });
   await db.booking.updateMany({
     where: {
-      status: { in: ["PENDING", "DECLINED", "CANCELLED"] },
+      // Confirmada entra só depois do período: aí a moto não foi mais retirada.
+      OR: [
+        { status: { in: ["PENDING", "DECLINED", "CANCELLED"] } },
+        { status: "CONFIRMED", endDate: { lte: toDatabaseDate(todayInBahia(now)) } },
+      ],
       startDate: { lt: toDatabaseDate(addDays(todayInBahia(now), -CONTACT_RETENTION_DAYS)) },
       ...hasContact,
     },
