@@ -168,7 +168,11 @@ function MemberRow({ member }: { member: StaffMember }) {
         ? { role, isActive: !isActive, password: data.password }
         : { ...data, isActive };
     const message = intent === "role" ? text.saved : isActive ? text.wasDisabled : text.wasEnabled;
-    const result = await save(() => updateStaff(id, change), message, text.failed);
+    const result = await save(
+      () => updateStaff(id, { ...change, expected: { role, isActive } }),
+      message,
+      text.failed,
+    );
     if (result?.kind === "refused" && show(form, result.fields)) setOutcome(null);
     if (result?.kind === "done") setIsOpen(false);
   }

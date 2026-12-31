@@ -21,6 +21,7 @@ export function useSave() {
     write: () => Promise<WriteResult>,
     message: string,
     failedMessage: string = panel.model.failed,
+    { refreshOnFailure = true } = {},
   ): Promise<WriteResult | null> {
     if (busy) return null;
     setSending(true);
@@ -36,7 +37,7 @@ export function useSave() {
       const text = result.kind === "refused" ? result.message : failedMessage;
       setOutcome({ tone: "danger", message: text });
     }
-    startRefresh(() => router.refresh());
+    if (result.kind !== "failed" || refreshOnFailure) startRefresh(() => router.refresh());
     return result;
   }
 

@@ -19,23 +19,24 @@ async function setAccess(
   await tx.passwordReset.deleteMany({ where: { userId } });
 }
 
-/** Cria a conta da equipe ou redefine a senha. `null` se o e-mail já é de um cliente. */
+/** Cria um administrador ou redefine a senha de quem já é da equipe, sem mudar o papel. `null` se o e-mail já é de um cliente. */
 export async function saveStaff(
   db: Database,
   { email, name, password }: { email: string; name: string; password: string },
 ): Promise<"created" | "reset" | null> {
   const existing = await db.user.findUnique({ where: { email }, select: { role: true } });
   if (existing?.role === "CUSTOMER") return null;
-  const data = { name, passwordHash: await hashPassword(password), role: "ADMIN" } as const;
-  const active = { ...data, isActive: true };
+  const active = { name, passwordHash: await hashPassword(password), isActive: true };
   await db.$transaction(async (tx) => {
     const user = await tx.user.upsert({
       where: { email },
-      create: { email, ...active },
+      create: { email, role: "ADMIN", ...active },
       update: active,
     });
     // Redefinir a senha derruba quem estava dentro (RP-16).
     await tx.session.deleteMany({ where: { userId: user.id } });
+    // Um link enviado antes não desfaz a senha nova.
+    await tx.passwordReset.deleteMany({ where: { userId: user.id } });
     await tx.auditLog.create({ data: entryFor(user.id, "staffSave") });
   });
   return existing ? "reset" : "created";
@@ -85,7 +86,7 @@ interface Context {
  * tiram ao mesmo tempo deixariam a loja sem nenhum.
  */
 async function lockTeam(tx: DatabaseClient, userId: string): Promise<void> {
-  await tx.$executeRaw`SELECT pg_advisory_xact_lock(4, 0)`;
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(5, 0)`;
   const actor = await tx.user.findUnique({ where: { id: userId, role: "ADMIN", isActive: true } });
   if (!actor) throw unauthenticated();
 }
@@ -129,12 +130,16 @@ export async function createStaff(
 export async function updateStaff(
   db: Database,
   id: string,
-  { role, isActive }: Omit<UpdateStaff, "password">,
+  { role, isActive, expected }: Omit<UpdateStaff, "password">,
   { userId, now }: Context,
 ): Promise<void> {
   await db.$transaction(async (tx) => {
     await lockTeam(tx, userId);
     const member = await findOther(tx, id, userId);
+    if (member.role !== expected.role || member.isActive !== expected.isActive) {
+      const message = "O acesso desta pessoa mudou há pouco. Confira e tente de novo.";
+      throw new HttpError(409, "CONFLICT", message);
+    }
     if (member.role === role && member.isActive === isActive) return;
     await setAccess(tx, id, { role, isActive });
     const wasChanged = member.isActive !== isActive;

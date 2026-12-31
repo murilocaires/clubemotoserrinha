@@ -53,6 +53,8 @@ test("registra a locação de quem chegou na loja e segue para a entrega", async
   await screen.button("Ver motos livres").click();
 
   const plate = `E2E${model.model.name.split(" ").at(-1)}1`;
+  await screen.button("Registrar locação").click();
+  await expect(page.getByRole("alert").filter({ hasText: "Escolha uma moto" })).toBeVisible();
   await page.getByRole("radio", { name: plate }).check();
   await screen.button("Registrar locação").click();
   await expect(page.getByText("Digite seu nome.")).toBeVisible();
@@ -69,18 +71,52 @@ test("registra a locação de quem chegou na loja e segue para a entrega", async
   await expect(screen.button("Registrar retirada")).toBeVisible();
 });
 
+test("resposta perdida no balcão: confirmar repete o mesmo registro, sem duplicar", async ({
+  page,
+  admin,
+  db,
+  createModel,
+}) => {
+  const { model } = await createModel({ units: 2 });
+  await signIn(page, admin);
+  await page.goto(`/admin/pedidos/novo?retirada=${day(0)}&devolucao=${day(3)}`);
+  const screen = panel(page);
+  await page.getByLabel("Nome").fill("Pessoa de Teste");
+  await page.getByLabel("WhatsApp").fill(newPhone());
+  // Trocar as datas não apaga o que já foi digitado.
+  await page.getByLabel("Devolução").fill(day(4));
+  await screen.button("Ver motos livres").click();
+  await expect(page.getByText("Total para 4 dias")).toBeVisible();
+  await expect(page.getByLabel("Nome")).toHaveValue("Pessoa de Teste");
+
+  await page.getByRole("radio", { name: `E2E${model.name.split(" ").at(-1)}0` }).check();
+  await page.route("**/api/admin/bookings", async (route) => {
+    await route.fetch();
+    await route.abort();
+  });
+  await screen.button("Registrar locação").click();
+  await expect(page.getByText("Não sabemos se a locação foi registrada.")).toBeVisible();
+  await expect(screen.button("Registrar locação")).toHaveCount(0);
+  await page.unroute("**/api/admin/bookings");
+  await screen.button("Confirmar registro").click();
+  await expect(screen.heading(/^Pedido /)).toBeVisible();
+  expect(await db.booking.count({ where: { modelId: model.id } })).toBe(1);
+});
+
 test("dá acesso a um atendente, que só vê o que é dele, e depois tira", async ({
   page,
   browser,
   db,
   newAdmin,
 }) => {
-  const email = `e2e-${randomUUID()}@example.com`;
+  const id = randomUUID().slice(0, 8);
+  const email = `e2e-${id}@example.com`;
+  const name = `Lia Fictícia ${id}`;
   const screen = panel(page);
   try {
     await signIn(page, newAdmin);
     await page.goto("/admin/equipe");
-    await page.getByLabel("Nome").fill("Lia Fictícia");
+    await page.getByLabel("Nome").fill(name);
     await page.getByLabel("E-mail").fill(email);
     await page.getByLabel("Sua senha").fill("errada");
     await screen.button("Criar acesso").click();
@@ -110,8 +146,8 @@ test("dá acesso a um atendente, que só vê o que é dele, e depois tira", asyn
     await theirs.goto("/admin/pedidos");
     await expect(panel(theirs).heading("Pedidos")).toBeVisible();
 
-    await page.getByRole("button", { name: "Mudar acesso de Lia Fictícia" }).click();
-    const row = page.getByRole("listitem").filter({ hasText: "Lia Fictícia" });
+    await page.getByRole("button", { name: `Mudar acesso de ${name}` }).click();
+    const row = page.getByRole("listitem").filter({ hasText: name });
     await row.getByLabel("Sua senha").fill(newAdmin.password);
     await row.getByRole("button", { name: "Tirar acesso" }).click();
     await expect(page.getByText("Acesso retirado.")).toBeVisible();

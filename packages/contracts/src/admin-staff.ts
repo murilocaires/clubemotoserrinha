@@ -32,6 +32,8 @@ export type CreateStaff = z.output<typeof createStaffSchema>;
 export const updateStaffSchema = z.object({
   role: staffRoleSchema,
   isActive: z.boolean(),
+  /** O que a tela mostrava: se outra pessoa mudou antes, a api recusa em vez de desfazer. */
+  expected: z.object({ role: staffRoleSchema, isActive: z.boolean() }),
   password: ownPassword,
 });
 export type UpdateStaff = z.output<typeof updateStaffSchema>;

@@ -17,6 +17,7 @@ import { type Database, type DatabaseClient, isBikeConflict, type Prisma } from 
 import { z } from "zod";
 import { fromDatabaseDate, toDatabaseDate } from "../../dates.ts";
 import { HttpError } from "../../errors.ts";
+import { transact } from "../../transaction.ts";
 import { authorName } from "../audit/service.ts";
 import { freeBikeWhere } from "../catalog/service.ts";
 
@@ -295,7 +296,7 @@ export async function changeBooking(
   const { from, to } = BOOKING_ACTIONS[change.action];
   const today = todayInBahia(now);
   try {
-    return await db.$transaction(async (tx) => {
+    return await transact(db, async (tx) => {
       // Trava o pedido antes de ler: ações simultâneas passam uma por vez e cada uma vê a anterior.
       await tx.$queryRaw`SELECT id FROM "Booking" WHERE id = ${id}::uuid FOR UPDATE`;
       const booking = await tx.booking.findUnique({

@@ -3,7 +3,15 @@ import type { AdminBookingDetail } from "@clube/contracts";
 import { createDatabase } from "@clube/db";
 import { afterAll, expect, test } from "vitest";
 import { TEST_DATABASE_URL } from "./database.ts";
-import { bookingRow, createModel, createUser, NOW, randomPhone, testApp } from "./support.ts";
+import {
+  bookingInput,
+  bookingRow,
+  createModel,
+  createUser,
+  NOW,
+  randomPhone,
+  testApp,
+} from "./support.ts";
 
 // Hoje é 10/03/2027 em Serrinha.
 const db = createDatabase(TEST_DATABASE_URL);
@@ -240,4 +248,65 @@ test("o aviso traz o pedido mais novo do site, não o de balcão nem o vencido",
   expect((await get("/admin/bookings/latest")).json()).toEqual({
     latest: { id: newest.id, modelName: model.name, createdAt: at(1).toISOString() },
   });
+});
+
+test("disputa pela mesma moto termina em resposta clara, nunca em erro interno", async () => {
+  for (let round = 0; round < 15; round++) {
+    const { bike, bikes, book } = await setup(2);
+    const spare = bikes[1]?.id ?? "";
+    // Só a segunda moto serve nas datas novas, e três pessoas a querem ao mesmo tempo.
+    await book({ startDate: day("2027-03-20"), endDate: day("2027-03-25") });
+    const { id } = await book();
+    const pending = await book({
+      status: "PENDING",
+      bikeId: null,
+      startDate: day("2027-03-20"),
+      endDate: day("2027-03-25"),
+    });
+    const responses = await Promise.all([
+      changeDates(id, "2027-03-20", "2027-03-25"),
+      post(counterInput(spare, { startDate: "2027-03-20", endDate: "2027-03-25" })),
+      app.inject({
+        method: "POST",
+        url: `/admin/bookings/${pending.id}/status`,
+        headers,
+        payload: { action: "confirm", bikeId: spare },
+      }),
+    ]);
+    const codes = responses.map(({ statusCode }) => statusCode);
+    expect(codes.filter((code) => code < 300)).toHaveLength(1);
+    expect(codes.filter((code) => code === 409)).toHaveLength(2);
+    expect(bike.id).not.toBe(spare);
+  }
+});
+
+test("mudar as datas nunca deixa a reserva em moto inativada no mesmo instante", async () => {
+  const boss = await createUser(db);
+  for (let round = 0; round < 15; round++) {
+    const { bikes, book } = await setup(2);
+    const spare = bikes[1]?.id ?? "";
+    await book({ startDate: day("2027-03-20"), endDate: day("2027-03-25") });
+    const { id } = await book();
+    await Promise.all([
+      changeDates(id, "2027-03-20", "2027-03-25"),
+      app.inject({
+        method: "PUT",
+        url: `/admin/bikes/${spare}/status`,
+        headers: { cookie: boss.cookie },
+        payload: { status: "INACTIVE" },
+      }),
+    ]);
+    const { bike } = await db.booking.findUniqueOrThrow({ where: { id }, include: { bike: true } });
+    expect(bike?.status).toBe("AVAILABLE");
+  }
+});
+
+test("locação de balcão não gasta o limite de pedidos pelo site", async () => {
+  const { model, book } = await setup();
+  const phone = randomPhone();
+  for (let i = 0; i < 5; i++) {
+    await book({ status: "COMPLETED", customerPhone: phone, createdAt: NOW });
+  }
+  const payload = bookingInput(model.slug, { phone });
+  expect((await app.inject({ method: "POST", url: "/bookings", payload })).statusCode).toBe(201);
 });

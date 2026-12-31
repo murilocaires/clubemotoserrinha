@@ -11,6 +11,7 @@ import {
 import { type Database, type DatabaseClient, isBikeConflict, isUniqueViolation } from "@clube/db";
 import { fromDatabaseDate, toDatabaseDate } from "../../dates.ts";
 import { HttpError } from "../../errors.ts";
+import { transact } from "../../transaction.ts";
 import { drawCode } from "../bookings/code.ts";
 import { freeBikeWhere } from "../catalog/service.ts";
 import { bikeTaken } from "./service.ts";
@@ -54,7 +55,7 @@ export async function createCounterBooking(
   input: CreateCounterBooking,
   context: { userId: string; now: Date },
 ): Promise<{ id: string }> {
-  const attempt = () => db.$transaction((tx) => createInTransaction(tx, input, context));
+  const attempt = () => transact(db, (tx) => createInTransaction(tx, input, context));
   try {
     return await attempt();
   } catch (error) {

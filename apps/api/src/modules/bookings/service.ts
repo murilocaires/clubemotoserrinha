@@ -51,7 +51,13 @@ async function createInTransaction(
   const createdAt = now();
   assertValidPeriod(input, createdAt);
 
-  await enforceLimit(tx, { customerPhone: input.phone }, MAX_BOOKINGS_PER_PHONE, createdAt);
+  // Locação feita na loja não tem IP e não gasta o limite de quem pede pelo site.
+  await enforceLimit(
+    tx,
+    { customerPhone: input.phone, ipHash: { not: null } },
+    MAX_BOOKINGS_PER_PHONE,
+    createdAt,
+  );
   // Sempre depois do telefone, para dois envios nunca esperarem um pelo outro.
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(2, hashtext(${ipHash}))`;
   await enforceLimit(tx, { ipHash }, MAX_BOOKINGS_PER_IP, createdAt);
@@ -147,7 +153,7 @@ async function findPrevious(
 
 async function enforceLimit(
   tx: DatabaseClient,
-  where: { customerPhone: string } | { ipHash: string },
+  where: { customerPhone: string; ipHash: { not: null } } | { ipHash: string },
   max: number,
   now: Date,
 ): Promise<void> {

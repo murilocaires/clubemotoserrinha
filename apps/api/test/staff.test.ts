@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { createDatabase } from "@clube/db";
 import { afterAll, expect, test } from "vitest";
+import { saveStaff } from "../src/modules/auth/staff.ts";
 import { TEST_DATABASE_URL } from "./database.ts";
 import { createUser, PASSWORD, testApp } from "./support.ts";
 
@@ -27,6 +28,9 @@ const newStaff = (changes: object = {}) => ({
   password: PASSWORD,
   ...changes,
 });
+
+const asAdmin = { role: "ADMIN", isActive: true };
+const asAttendant = { role: "ATTENDANT", isActive: true };
 
 /** Tudo o que só o administrador faz (RP-32). */
 const adminOnly = [
@@ -92,7 +96,7 @@ test("sem a senha certa de quem está logado, nada muda", async () => {
   expect(await db.user.count({ where: { email: data.email } })).toBe(0);
 
   const { id } = await createUser(db, "ATTENDANT");
-  const change = { role: "ADMIN", isActive: true, password: "errada" };
+  const change = { role: "ADMIN", isActive: true, expected: asAttendant, password: "errada" };
   expect((await call("PUT", `/admin/staff/${id}`, change)).statusCode).toBe(400);
   const link = await call("POST", `/admin/staff/${id}/link`, { password: "errada" });
   expect(link.statusCode).toBe(400);
@@ -115,8 +119,11 @@ test("tirar o acesso derruba a sessão e o link; devolver libera a entrada", asy
   const boss = await createUser(db);
   const { id, email, cookie } = await createUser(db, "ATTENDANT");
   const url = `/admin/staff/${id}`;
-  const change = (isActive: boolean, role = "ATTENDANT") =>
-    call("PUT", url, { role, isActive, password: PASSWORD }, boss.cookie);
+  const change = async (isActive: boolean, role = "ATTENDANT") => {
+    const user = await db.user.findUniqueOrThrow({ where: { id } });
+    const expected = { role: user.role, isActive: user.isActive };
+    return call("PUT", url, { role, isActive, expected, password: PASSWORD }, boss.cookie);
+  };
   const link = await call("POST", `${url}/link`, { password: PASSWORD }, boss.cookie);
 
   expect((await change(false)).statusCode).toBe(204);
@@ -144,14 +151,14 @@ test("tirar o acesso derruba a sessão e o link; devolver libera a entrada", asy
 test("mudar o papel vale na hora para quem já está dentro", async () => {
   const { id, cookie } = await createUser(db);
   expect((await call("GET", "/admin/audit", undefined, cookie)).statusCode).toBe(200);
-  const change = { role: "ATTENDANT", isActive: true, password: PASSWORD };
+  const change = { role: "ATTENDANT", isActive: true, expected: asAdmin, password: PASSWORD };
   expect((await call("PUT", `/admin/staff/${id}`, change)).statusCode).toBe(204);
   expect((await call("GET", "/admin/audit", undefined, cookie)).statusCode).toBe(403);
 });
 
 test("ninguém muda o próprio acesso nem alcança conta de cliente por aqui", async () => {
   const customer = await createUser(db, "CUSTOMER");
-  const change = { role: "ATTENDANT", isActive: true, password: PASSWORD };
+  const change = { role: "ATTENDANT", isActive: true, expected: asAdmin, password: PASSWORD };
   expect((await call("PUT", `/admin/staff/${admin.id}`, change)).statusCode).toBe(409);
   expect((await call("PUT", `/admin/staff/${customer.id}`, change)).statusCode).toBe(404);
   const link = await call("POST", `/admin/staff/${customer.id}/link`, { password: PASSWORD });
@@ -164,7 +171,7 @@ test("dois administradores que se tiram ao mesmo tempo: um sempre fica", async (
     call(
       "PUT",
       `/admin/staff/${id}`,
-      { role: "ADMIN", isActive: false, password: PASSWORD },
+      { role: "ADMIN", isActive: false, expected: asAdmin, password: PASSWORD },
       cookie,
     );
   await Promise.all([remove(second.id, first.cookie), remove(first.id, second.cookie)]);
@@ -180,4 +187,23 @@ test("conferir a senha certa várias vezes não bloqueia quem administra", async
     const response = await call("POST", "/admin/staff", newStaff(), boss.cookie);
     expect(response.statusCode).toBe(201);
   }
+});
+
+test("tela desatualizada não devolve o acesso que outro administrador tirou", async () => {
+  const { id } = await createUser(db, "ATTENDANT");
+  await db.user.update({ where: { id }, data: { isActive: false } });
+  const stale = { role: "ADMIN", isActive: true, expected: asAttendant, password: PASSWORD };
+  expect((await call("PUT", `/admin/staff/${id}`, stale)).statusCode).toBe(409);
+  expect(await db.user.findUnique({ where: { id } })).toMatchObject({
+    role: "ATTENDANT",
+    isActive: false,
+  });
+});
+
+test("redefinir a senha por comando mantém o papel e cancela o link antigo", async () => {
+  const { id, email } = await createUser(db, "ATTENDANT");
+  const link = await call("POST", `/admin/staff/${id}/link`, { password: PASSWORD });
+  await saveStaff(db, { email, name: "Atendente", password: "senha nova da equipe" });
+  expect((await reset(link.json().token, "moto verde na serra")).statusCode).toBe(409);
+  expect((await login(email, "senha nova da equipe")).json().role).toBe("ATTENDANT");
 });

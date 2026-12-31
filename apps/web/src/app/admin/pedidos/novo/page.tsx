@@ -1,9 +1,9 @@
-import { addDays, countDays, periodErrors, STAFF_LIMITS, todayInBahia } from "@clube/contracts";
+import { addDays, periodErrors, STAFF_LIMITS, todayInBahia } from "@clube/contracts";
 import type { Metadata } from "next";
 import Form from "next/form";
 import { CounterForm } from "@/components/admin/counter-form";
 import { BackLink } from "@/components/common/back-link";
-import { boxClass, Empty, PanelBox } from "@/components/common/panel-box";
+import { boxClass, PanelBox } from "@/components/common/panel-box";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { panel } from "@/content/panel";
@@ -65,16 +65,8 @@ export default async function CounterPage({ searchParams }: PageProps<"/admin/pe
             </div>
           </Form>
         </PanelBox>
-        {models === null && <p className="text-sm text-text-muted">{text.noDates}</p>}
-        {models?.length === 0 && <Empty {...text.empty} />}
-        {models && models.length > 0 && (
-          <CounterForm
-            key={`${typed.startDate}${typed.endDate}`}
-            period={typed}
-            days={countDays(typed)}
-            models={models}
-          />
-        )}
+        {/* Sempre montado: trocar as datas não apaga o contato já digitado. */}
+        <CounterForm period={typed} models={models} />
       </div>
     </div>
   );

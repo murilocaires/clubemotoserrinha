@@ -8,9 +8,10 @@ import {
   type RentalPeriod,
   todayInBahia,
 } from "@clube/contracts";
-import { type Database, type DatabaseClient, isBikeConflict } from "@clube/db";
+import { type Database, type DatabaseClient, isBikeConflict, type Prisma } from "@clube/db";
 import { fromDatabaseDate, toDatabaseDate } from "../../dates.ts";
 import { HttpError } from "../../errors.ts";
+import { transact } from "../../transaction.ts";
 import { freeBikeWhere } from "../catalog/service.ts";
 import { bikeTaken, bookingNotFound, getBooking } from "./service.ts";
 
@@ -26,7 +27,7 @@ export async function changeDates(
 ): Promise<AdminBookingDetail> {
   const today = todayInBahia(now);
   try {
-    return await db.$transaction(async (tx) => {
+    return await transact(db, async (tx) => {
       await tx.$queryRaw`SELECT id FROM "Booking" WHERE id = ${id}::uuid FOR UPDATE`;
       const booking = await tx.booking.findUnique({
         where: { id },
@@ -98,19 +99,26 @@ async function findBike(
 ) {
   const { id, bikeId, modelId, isActive, dates, today } = target;
   const free = freeBikeWhere(dates, today, id);
+  /** Trava antes de conferir: quem inativa ou reserva a mesma moto agora espera. */
+  const lockIfFree = async (chosen: string, where: Prisma.BikeWhereInput) => {
+    await tx.$queryRaw`SELECT id FROM "Bike" WHERE id = ${chosen}::uuid FOR UPDATE`;
+    const select = { id: true, plate: true } as const;
+    return tx.bike.findFirst({ where: { AND: [{ id: chosen }, where] }, select });
+  };
   // Em manutenção a reserva continua com ela, como na confirmação (RP-20).
-  const current = { id: bikeId, bookings: free.bookings };
-  const select = { id: true, plate: true } as const;
-  const same = await tx.bike.findFirst({ where: current, select });
+  const same = await lockIfFree(bikeId, { bookings: free.bookings });
   if (same) return same;
-  const other = isActive
-    ? null
-    : await tx.bike.findFirst({
+  const others = isActive
+    ? []
+    : await tx.bike.findMany({
         where: { modelId, ...free },
-        select,
+        select: { id: true },
         orderBy: { plate: "asc" },
       });
-  if (other) return other;
+  for (const other of others) {
+    const found = await lockIfFree(other.id, free);
+    if (found) return found;
+  }
   const next = await tx.booking.findFirst({
     where: {
       bikeId,

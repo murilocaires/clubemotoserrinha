@@ -7,7 +7,7 @@
 - **Plano Operação:** prorrogar e mudar datas, locação de balcão, equipe com dois papéis e aviso de pedido novo (spec 006).
 - **Próximo passo:** F4 (produção na Hostinger).
 - **Ainda não existe:** aviso com o painel fechado, documentos do cliente (PA-05), pagamento, contrato e relatórios. O primeiro administrador nasce por `pnpm admin:create`.
-- **Auditoria geral (31/12/2026):** sem defeito grave; os achados foram corrigidos, com correção e exclusão de contato pelo painel (RP-28). Limite aceito: corrigir o contato enquanto o cliente reenvia o mesmo pedido pode duplicá-lo.
+- **Auditoria geral (31/12/2026):** sem defeito grave; os achados foram corrigidos, com correção e exclusão de contato pelo painel (RP-28). Limite aceito: corrigir o contato ou as datas enquanto o cliente reenvia o mesmo pedido pode duplicá-lo.
 - **Riscos para a F4:** segundo fator no login; limite de tentativas na borda; o proxy precisa preservar `Host` e acrescentar o IP real no fim do `X-Forwarded-For`; testar Safari e foto vinda de iPhone. Os da F1 estão em `docs/specs/001-reserva.md`.
 - **Aguardando o dono:** hospedagem (ADR 0002), razão social e CNPJ para a página de privacidade (que um advogado deve conferir antes da publicação) e PA-01, PA-04 a PA-07.
 

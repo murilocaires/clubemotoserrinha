@@ -1,15 +1,18 @@
 "use client";
 
 import {
+  type CreateCounterBooking,
+  countDays,
   createCounterBookingSchema,
   type FreeBikes,
+  formatCalendarDate,
   quoteRental,
   type RentalPeriod,
 } from "@clube/contracts";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useId, useState } from "react";
 import { OutcomeMessage } from "@/components/common/outcome";
-import { boxClass, PanelBox } from "@/components/common/panel-box";
+import { boxClass, Empty, PanelBox } from "@/components/common/panel-box";
 import { useSave } from "@/components/common/use-save";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -24,48 +27,95 @@ import { createCounterBooking, createdBookingId } from "@/lib/panel-client";
 
 const text = panel.counter;
 const contactSchema = createCounterBookingSchema.pick({ name: true, phone: true });
-type Props = { period: RentalPeriod; days: number; models: FreeBikes["models"] };
+/** `null` enquanto não há datas válidas. */
+type Props = { period: RentalPeriod; models: FreeBikes["models"] | null };
 
 /** Moto, total e contato de quem está na loja (RP-31). */
-export function CounterForm({ period, days, models }: Props) {
+export function CounterForm({ period, models }: Props) {
   const router = useRouter();
+  const errorId = useId();
   const hydrated = useHydrated();
   const { busy, outcome, setOutcome, save } = useSave();
   const { errors, show, parse } = useFieldErrors();
   const [keys] = useState(() => createIdempotencyKeys());
+  const [contact, setContact] = useState({ name: "", phone: "" });
+  /** Envio sem resposta: pode ter sido gravado, então só dá para repetir exatamente o mesmo. */
+  const [unconfirmed, setUnconfirmed] = useState<CreateCounterBooking | null>(null);
+  const [sentPlate, setSentPlate] = useState("");
   const [isDone, setIsDone] = useState(false);
   const [chosen, setChosen] = useState("");
+  const [bikeMissing, setBikeMissing] = useState(false);
 
-  // A moto escolhida pode ter sido reservada enquanto isso: aí vale a primeira da lista.
-  const options = models.flatMap((model) => model.bikes.map(({ id }) => ({ id, model })));
-  const selected = options.find(({ id }) => id === chosen) ?? options[0];
-  if (!selected) return null;
-  const { id: bikeId, model } = selected;
-  const quote = quoteRental(model.rates, days);
+  // Sem moto marcada de início: a placa errada passaria despercebida. A escolhida pode ter sido
+  // reservada enquanto isso; aí a pessoa escolhe de novo.
+  const days = models ? countDays(period) : 0;
+  const model = models?.find(({ bikes }) => bikes.some(({ id }) => id === chosen));
+  const quote = model && quoteRental(model.rates, days);
+  const bikeId = model && chosen;
+  const plate = model?.bikes.find(({ id }) => id === chosen)?.plate;
+
+  async function send(data: CreateCounterBooking) {
+    const write = () => createCounterBooking(data);
+    // Recarregar tiraria da lista a moto que talvez já seja desta locação.
+    const result = await save(write, text.saved, text.failed, { refreshOnFailure: false });
+    if (!result) return null;
+    setUnconfirmed(result.kind === "failed" ? data : null);
+    const id = result.kind === "done" ? createdBookingId(result.body) : undefined;
+    if (id) {
+      setIsDone(true);
+      router.push(`/admin/pedidos/${id}`);
+    }
+    return result;
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || isDone) return;
     const form = event.currentTarget;
     setOutcome(null);
-    const contact = parse(form, contactSchema);
-    if (!contact) return;
-    const data = { bikeId, ...period, ...contact, expectedTotalCents: quote.totalCents };
-    const idempotencyKey = keys.keyFor(data);
-    const write = () => createCounterBooking({ idempotencyKey, ...data });
-    const result = await save(write, text.saved, text.failed);
-    const id = result?.kind === "done" ? createdBookingId(result.body) : undefined;
-    if (id) {
-      setIsDone(true);
-      router.push(`/admin/pedidos/${id}`);
-    }
+    setBikeMissing(!quote);
+    if (!quote || !bikeId) return form.querySelector<HTMLInputElement>("[name=bikeId]")?.focus();
+    const parsed = parse(form, contactSchema);
+    if (!parsed) return;
+    const data = { bikeId, ...period, ...parsed, expectedTotalCents: quote.totalCents };
+    setSentPlate(plate ?? "");
+    const result = await send({ idempotencyKey: keys.keyFor(data), ...data });
     if (result?.kind === "refused" && show(form, result.fields)) setOutcome(null);
+  }
+
+  if (unconfirmed) {
+    return (
+      <PanelBox title={text.unconfirmed}>
+        <div className={`p-5 text-sm ${boxClass}`}>
+          <OutcomeMessage outcome={outcome} takeFocus />
+          <p className="wrap-anywhere mb-5">
+            {unconfirmed.name}, {sentPlate}, {formatCalendarDate(unconfirmed.startDate)} a{" "}
+            {formatCalendarDate(unconfirmed.endDate)}, {formatCents(unconfirmed.expectedTotalCents)}
+          </p>
+          <Button onClick={() => send(unconfirmed)} pendingLabel={busy ? text.saving : undefined}>
+            {text.retry}
+          </Button>
+        </div>
+      </PanelBox>
+    );
+  }
+  if (!models) return <p className="text-sm text-text-muted">{text.noDates}</p>;
+  if (models.length === 0 && !isDone) {
+    return (
+      <div>
+        <OutcomeMessage outcome={outcome} />
+        <Empty {...text.empty} />
+      </div>
+    );
   }
 
   return (
     <form method="post" noValidate onSubmit={submit} className="space-y-7">
       <PanelBox title={text.bike}>
-        <fieldset className={`divide-y divide-panel-border px-5 ${boxClass}`}>
+        <fieldset
+          aria-describedby={bikeMissing ? errorId : undefined}
+          className={`divide-y divide-panel-border px-5 ${boxClass}`}
+        >
           <legend className="sr-only">{text.bikeLegend}</legend>
           {models.map(({ id, name, rates, bikes }) => (
             <div key={id} className="py-4">
@@ -86,7 +136,10 @@ export function CounterForm({ period, days, models }: Props) {
                       name="bikeId"
                       value={option}
                       checked={option === bikeId}
-                      onChange={() => setChosen(option)}
+                      onChange={() => {
+                        setChosen(option);
+                        setBikeMissing(false);
+                      }}
                       className="size-4 accent-surface-strong"
                     />
                     {plate}
@@ -96,6 +149,11 @@ export function CounterForm({ period, days, models }: Props) {
             </div>
           ))}
         </fieldset>
+        {bikeMissing && (
+          <p id={errorId} role="alert" className="mt-2 font-medium text-danger text-sm">
+            {text.bikeMissing}
+          </p>
+        )}
       </PanelBox>
       <PanelBox title={text.customer}>
         <div className={`space-y-5 p-5 ${boxClass}`}>
@@ -103,6 +161,8 @@ export function CounterForm({ period, days, models }: Props) {
             <Field
               name="name"
               label={text.name}
+              value={contact.name}
+              onChange={(event) => setContact({ ...contact, name: event.target.value })}
               autoComplete="off"
               required
               disabled={!hydrated}
@@ -112,6 +172,8 @@ export function CounterForm({ period, days, models }: Props) {
               name="phone"
               type="tel"
               label={text.phone}
+              value={contact.phone}
+              onChange={(event) => setContact({ ...contact, phone: event.target.value })}
               help={text.phoneHelp}
               autoComplete="off"
               required
@@ -122,8 +184,10 @@ export function CounterForm({ period, days, models }: Props) {
           <div aria-live="polite" className="border-panel-border border-t pt-5">
             <PriceSummary
               label={text.total(panel.booking.days(days))}
-              total={formatCents(quote.totalCents)}
-              detail={`${model.name}: ${bike.summary.composition(quote)}`}
+              total={quote && formatCents(quote.totalCents)}
+              detail={
+                quote ? `${model.name}: ${bike.summary.composition(quote)}` : text.bikeMissing
+              }
             />
           </div>
           <OutcomeMessage outcome={outcome} />

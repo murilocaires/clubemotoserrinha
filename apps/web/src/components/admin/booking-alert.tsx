@@ -30,6 +30,7 @@ export function BookingAlert() {
   const [alert, setAlert] = useState<Alert | null>(null);
   const [hasSound, setHasSound] = useState(false);
   const soundOn = useRef(false);
+  const soundButton = useRef<HTMLButtonElement>(null);
 
   function choose(isOn: boolean) {
     soundOn.current = isOn;
@@ -100,6 +101,7 @@ export function BookingAlert() {
   return (
     <>
       <button
+        ref={soundButton}
         type="button"
         aria-label={hasSound ? text.disable : text.enable}
         title={hasSound ? text.disable : text.enable}
@@ -110,10 +112,7 @@ export function BookingAlert() {
         <Icon aria-hidden="true" className="size-4.5" />
         {hasSound ? text.on : text.off}
       </button>
-      <div
-        role="status"
-        className="fixed inset-x-4.5 bottom-4.5 z-20 md:left-auto md:w-104 [&:empty]:hidden"
-      >
+      <div role="status" className="fixed inset-x-4.5 bottom-4.5 z-20 md:left-auto md:w-104">
         {alert && (
           <div className="flex items-start gap-3 rounded-card border border-border-control bg-action-soft p-4 shadow-lift">
             <Bell aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-accent" />
@@ -130,7 +129,11 @@ export function BookingAlert() {
             <button
               type="button"
               aria-label={text.close}
-              onClick={() => setAlert(null)}
+              onClick={() => {
+                setAlert(null);
+                // O botão tocado some; sem isto o foco voltaria ao topo.
+                soundButton.current?.focus();
+              }}
               className="-mt-2 -mr-2 grid size-11 shrink-0 cursor-pointer place-items-center"
             >
               <X aria-hidden="true" className="size-5" />

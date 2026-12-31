@@ -51,7 +51,7 @@ O site de referência (`docs/referencia/analise.md`) é só uma ideia base. Cál
 | RP-30 | A equipe muda as datas de pedido sem resposta, reserva confirmada ou locação em andamento (nesta, só a devolução). O total é refeito para o período inteiro com os preços guardados no pedido. Se a moto não estiver livre, a reserva que ainda não saiu passa para outra igual; a que está na rua é recusada, com a data e o código do pedido que vem depois. | Prorrogar é a mudança mais comum. Refazer o período inteiro nunca cobra mais do que alugar tudo de uma vez (RP-02) |
 | RP-31 | Locação feita na loja ou por telefone é registrada pela equipe e já nasce confirmada, com a moto. Vale também para modelo fora do site, até 365 dias de antecedência e de duração. | Sem ela a agenda ficaria incompleta e o site ofereceria moto já alugada |
 | RP-32 | Dois papéis: o administrador faz tudo; o atendente cuida de pedidos, agenda e clientes, sem frota, preços, equipe nem histórico. O administrador dá e tira acesso confirmando a própria senha, e a pessoa cria a senha dela por um link de uso único, válido por 24 horas. Ninguém muda o próprio acesso. | Cada um com o seu acesso, sem senha compartilhada, e a loja nunca fica sem administrador |
-| RP-33 | Com o painel aberto, pedido novo do site aparece na tela em até 20 segundos, com som para quem ligar. | Aviso sem serviço pago. Com o painel fechado não há aviso |
+| RP-33 | Com o painel aberto, pedido novo do site aparece na tela em até 20 segundos, com som para quem ligar. | Aviso sem serviço pago. Com o painel fechado não há aviso, e com a aba escondida o navegador pode atrasar até cerca de 1 minuto |
 
 ## Perguntas ao dono
 | Id | Pergunta |

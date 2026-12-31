@@ -157,6 +157,7 @@ export const panel = {
     search: "Ver motos livres",
     bike: "2. Moto",
     bikeLegend: "Escolha a moto pela placa",
+    bikeMissing: "Escolha uma moto da lista.",
     customer: "3. Cliente",
     name: "Nome",
     phone: "WhatsApp",
@@ -165,7 +166,9 @@ export const panel = {
     save: "Registrar locação",
     saving: "Registrando",
     saved: "Locação registrada.",
-    failed: "Não sabemos se foi registrada. Toque de novo: sem mudar os dados, ela não se repete.",
+    failed: "Não sabemos se a locação foi registrada.",
+    unconfirmed: "Confira antes de seguir",
+    retry: "Confirmar registro",
     noDates: "Escolha as datas para ver as motos livres e o preço.",
     empty: {
       title: "Nenhuma moto livre nessas datas",
