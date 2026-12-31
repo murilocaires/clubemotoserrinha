@@ -82,7 +82,7 @@ export default async function HomePage() {
 }
 
 async function FeaturedBikes() {
-  const { items } = await listBikeModels();
+  const items = await listBikeModels();
   if (items.length === 0) return <Notice title={catalog.empty} />;
   return <BikeGrid bikes={items.slice(0, FEATURED)} />;
 }

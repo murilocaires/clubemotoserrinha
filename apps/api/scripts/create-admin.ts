@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { loginSchema, MIN_PASSWORD_LENGTH } from "@clube/contracts";
 import { createDatabase } from "@clube/db";
-import { hashPassword } from "../src/modules/auth/password.ts";
+import { saveStaff } from "../src/modules/auth/staff.ts";
 
 const [emailArgument, nameArgument] = process.argv.slice(2);
 const email = loginSchema.shape.email.safeParse(emailArgument).data;
@@ -17,23 +17,14 @@ if (chosen && (chosen.length < MIN_PASSWORD_LENGTH.ADMIN || chosen.length > 200)
   process.exit(1);
 }
 const password = chosen || randomBytes(15).toString("base64url");
-const passwordHash = await hashPassword(password);
-
 const db = createDatabase();
-const existing = await db.user.findUnique({ where: { email }, select: { role: true } });
-if (existing?.role === "CUSTOMER") {
+const result = await saveStaff(db, { email, name, password });
+await db.$disconnect();
+if (!result) {
   console.error("Este e-mail já é de um cliente. Use outro para a equipe.");
-  await db.$disconnect();
   process.exit(1);
 }
-const data = { name, passwordHash, role: "ADMIN", isActive: true } as const;
-await db.$transaction([
-  db.user.upsert({ where: { email }, create: { email, ...data }, update: data }),
-  // Redefinir a senha derruba quem estava dentro (RP-16).
-  db.session.deleteMany({ where: { user: { email } } }),
-]);
-await db.$disconnect();
-console.log(`${existing ? "Senha redefinida" : "Conta criada"}: ${email}`);
+console.log(`${result === "reset" ? "Senha redefinida" : "Conta criada"}: ${email}`);
 console.log(
   chosen ? "Senha: a de ADMIN_PASSWORD." : `Senha (não será mostrada de novo): ${password}`,
 );

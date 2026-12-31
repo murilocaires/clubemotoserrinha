@@ -60,4 +60,3 @@ export const createBookingConflictSchema = z.discriminatedUnion("code", [
   errorSchema.extend({ code: z.literal("PRICE_CHANGED"), rates: rateCardSchema }),
   errorSchema.extend({ code: z.enum(["BIKE_UNAVAILABLE", "IDEMPOTENCY_KEY_REUSED"]) }),
 ]);
-export type CreateBookingConflict = z.infer<typeof createBookingConflictSchema>;

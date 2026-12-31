@@ -26,7 +26,7 @@ export const catalogRoutes: FastifyPluginAsyncZod<Dependencies> = async (app, { 
         response: { 200: listBikeModelsSchema, 400: errorSchema },
       },
     },
-    (request) => listBikeModels(db, request.query),
+    (request) => listBikeModels(db, request.query, now()),
   );
 
   app.get(

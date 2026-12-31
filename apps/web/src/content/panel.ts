@@ -94,6 +94,8 @@ export const panel = {
     CANCELLED: "Cancelada",
   } satisfies Record<BookingStatus, string>,
   late: "Atrasada",
+  /** O período passou sem confirmação ou sem retirada. */
+  expired: "Prazo encerrado",
   noContact: "Contato apagado",
   booking: {
     title: (code: string) => `Pedido ${code}`,
@@ -112,10 +114,15 @@ export const panel = {
     noPlate: "A definir",
     customer: "Cliente",
     whatsapp: "Abrir conversa no WhatsApp",
-    contactDeleted: "O contato foi apagado porque o prazo de guarda terminou.",
+    contactDeleted: "O contato foi apagado: o prazo de guarda terminou ou a pessoa pediu.",
     otherBookings: "Outros pedidos deste WhatsApp",
     history: "Histórico",
     created: "Pedido feito pelo site",
+    /** Mudança que não é de situação. */
+    contactHistory: {
+      contactUpdate: "Contato corrigido",
+      contactErase: "Contato apagado a pedido",
+    } as Record<string, string>,
     by: (name: string, moment: string) => `${name}, ${moment}`,
     notFound: { title: "Pedido não encontrado", back: "Ver pedidos" },
   },
@@ -244,6 +251,24 @@ export const panel = {
       `${data.name}, ${data.status}, de ${data.start} a ${data.end}`,
     empty: { title: "Nenhuma moto na frota", text: "Cadastre as motos para ver a agenda." },
   },
+  contact: {
+    edit: "Corrigir contato",
+    name: "Nome",
+    phone: "WhatsApp",
+    save: "Salvar contato",
+    saving: "Salvando",
+    saved: "Contato corrigido.",
+    failed: "Não sabemos se foi salvo. Atualize a página e confira.",
+    erase: "Apagar contato",
+    question: "Apagar nome e WhatsApp deste pedido? Isso não pode ser desfeito.",
+    others: (count: number) =>
+      count === 1
+        ? "Há outro pedido com este WhatsApp, no fim desta página. Abra-o antes, para apagar o dele também."
+        : `Há outros ${count} pedidos com este WhatsApp, no fim desta página. Abra-os antes, para apagar o contato de cada um.`,
+    erasing: "Apagando",
+    erased: "Contato apagado.",
+    back: "Voltar",
+  },
   passwordLink: {
     title: "Cliente esqueceu a senha",
     text: "Peça o e-mail da conta. O link vai para o WhatsApp cadastrado nela.",
@@ -288,9 +313,15 @@ export const panel = {
       delete: "Excluiu",
       photo: "Trocou a foto do",
       password: "Trocou a senha de",
+      contactUpdate: "Corrigiu o contato do",
+      contactErase: "Apagou o contato do",
+      staffSave: "Criou o acesso ou redefiniu a senha de",
+      staffDisable: "Retirou o acesso de",
       passwordLink: "Gerou link de nova senha para",
     } as Record<string, string>,
     otherAction: "Mudou",
+    /** Quem assina o que foi feito por comando, sem ninguém logado. */
+    server: "Comando no servidor",
     fields: {
       name: "Nome",
       category: "Etiqueta",

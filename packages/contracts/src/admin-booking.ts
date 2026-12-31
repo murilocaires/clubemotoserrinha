@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { mobilePhoneSchema, personNameSchema } from "./booking.ts";
 import { calendarDateSchema } from "./period.ts";
 import { rateCardSchema } from "./price.ts";
 
@@ -45,6 +46,8 @@ export const adminBookingSchema = z.object({
   customerPhone: z.string().nullable(),
   /** Em andamento com a data de devolução vencida (RP-19). */
   isLate: z.boolean(),
+  /** O período terminou sem confirmação ou sem retirada. */
+  isExpired: z.boolean(),
   createdAt: z.iso.datetime(),
 });
 export type AdminBooking = z.infer<typeof adminBookingSchema>;
@@ -73,11 +76,14 @@ export const adminBookingDetailSchema = adminBookingSchema.extend({
   freeBikes: z.array(z.object({ id: z.uuid(), plate: z.string(), isCurrent: z.boolean() })),
   /** Feito ou ligado a uma conta de cliente: dá para enviar link de nova senha. */
   hasAccount: z.boolean(),
+  /** Pedido encerrado sem locação: dá para apagar o contato a pedido da pessoa (RP-28). */
+  canEraseContact: z.boolean(),
   /** Outros do mesmo WhatsApp, do mais recente ao mais antigo. */
   otherBookings: z.array(adminBookingSchema),
   history: z.array(
     z.object({
       id: z.uuid(),
+      action: z.string(),
       status: bookingStatusSchema,
       plate: z.string().nullable(),
       userName: z.string(),
@@ -101,5 +107,9 @@ export const adminOverviewSchema = z.object({
   today: z.array(adminBookingSchema),
 });
 export type AdminOverview = z.infer<typeof adminOverviewSchema>;
+
+/** PUT /admin/bookings/:id/contact */
+export const updateContactSchema = z.object({ name: personNameSchema, phone: mobilePhoneSchema });
+export type UpdateContact = z.output<typeof updateContactSchema>;
 
 export const idParamsSchema = z.object({ id: z.uuid() });

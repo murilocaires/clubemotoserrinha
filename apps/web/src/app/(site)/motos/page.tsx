@@ -1,10 +1,8 @@
 import { addDays, todayInBahia } from "@clube/contracts";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { BikeGrid } from "@/components/bike-grid";
 import { DateSearch } from "@/components/date-search";
-import { LoadingMessage } from "@/components/loading-message";
 import { PageSection } from "@/components/page-section";
 import { Notice } from "@/components/ui/notice";
 import { catalog } from "@/content/catalog";
@@ -27,7 +25,7 @@ export default async function CatalogPage({ searchParams }: PageProps<"/motos">)
   const errors = hasSearch ? dateErrors(chosen, today) : {};
   const period = hasSearch && !errors.startDate && !errors.endDate ? chosen : undefined;
 
-  const { items } = await listBikeModels();
+  const items = await listBikeModels(period);
   const categories = [...new Set(items.flatMap((bike) => bike.category ?? []))];
   const category = categories.find((name) => name === params.get("categoria"));
   const bikes = category ? items.filter((bike) => bike.category === category) : items;
@@ -87,10 +85,7 @@ export default async function CatalogPage({ searchParams }: PageProps<"/motos">)
       {bikes.length === 0 ? (
         <Notice title={catalog.empty} />
       ) : (
-        // Chave nova a cada busca: sem ela, os totais das datas antigas ficariam na tela.
-        <Suspense key={filterHref(category)} fallback={<LoadingMessage text={catalog.loading} />}>
-          <BikeGrid bikes={bikes} period={period} category={category} />
-        </Suspense>
+        <BikeGrid bikes={bikes} period={period} category={category} />
       )}
     </PageSection>
   );

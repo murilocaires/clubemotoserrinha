@@ -22,11 +22,11 @@ export function Badge({ tone, children }: { tone: keyof typeof tones; children: 
   );
 }
 
-type StatusBadgeProps = { booking: Pick<AdminBooking, "status" | "isLate"> };
+type StatusBadgeProps = { booking: Pick<AdminBooking, "status" | "isLate" | "isExpired"> };
 
 /** Situação como a equipe vê. */
-export function StatusBadge({ booking: { status, isLate } }: StatusBadgeProps) {
-  return (
-    <Badge tone={isLate ? "LATE" : status}>{isLate ? panel.late : panel.status[status]}</Badge>
-  );
+export function StatusBadge({ booking: { status, isLate, isExpired } }: StatusBadgeProps) {
+  if (isLate) return <Badge tone="LATE">{panel.late}</Badge>;
+  if (isExpired) return <Badge tone="EXPIRED">{panel.expired}</Badge>;
+  return <Badge tone={status}>{panel.status[status]}</Badge>;
 }

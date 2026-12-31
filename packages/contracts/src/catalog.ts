@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { calendarDateSchema } from "./period.ts";
 import { rateCardSchema } from "./price.ts";
 
 export const slugSchema = z
@@ -23,13 +24,26 @@ export const bikeModelSchema = z.object({
 export type BikeModel = z.infer<typeof bikeModelSchema>;
 
 /** GET /bike-models */
-export const listBikeModelsQuerySchema = z.object({
-  page: z.coerce.number().int().min(1).max(1000).default(1),
-  pageSize: z.coerce.number().int().min(1).max(50).default(20),
-});
+export const listBikeModelsQuerySchema = z
+  .object({
+    page: z.coerce.number().int().min(1).max(1000).default(1),
+    pageSize: z.coerce.number().int().min(1).max(50).default(20),
+    /** Com as duas datas, cada moto diz se está livre. */
+    startDate: calendarDateSchema.optional(),
+    endDate: calendarDateSchema.optional(),
+  })
+  .refine(({ startDate, endDate }) => !startDate === !endDate, {
+    path: ["endDate"],
+    message: "Informe a retirada e a devolução.",
+  });
+export type ListBikeModelsQuery = z.output<typeof listBikeModelsQuerySchema>;
+
+/** `available` é nulo quando a consulta não tem datas. */
+export const listedBikeModelSchema = bikeModelSchema.extend({ available: z.boolean().nullable() });
+export type ListedBikeModel = z.infer<typeof listedBikeModelSchema>;
 
 export const listBikeModelsSchema = z.object({
-  items: z.array(bikeModelSchema),
+  items: z.array(listedBikeModelSchema),
   total: z.int().nonnegative(),
 });
 export type ListBikeModels = z.infer<typeof listBikeModelsSchema>;

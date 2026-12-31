@@ -258,3 +258,31 @@ test("CA-3: quem diz que o pedido não é seu não o leva para a conta", async (
   await expect(page.getByText("Este pedido é seu?")).toHaveCount(0);
   await expect(page.getByRole("link", { name: model.name })).toHaveCount(0);
 });
+
+test("a equipe corrige e apaga o contato a pedido", async ({ page, admin, createModel }) => {
+  const { id } = await (await createModel()).request(day(2), day(4));
+  await signIn(page, admin);
+  await page.goto(`/admin/pedidos/${id}`);
+  const { button } = panel(page);
+  await expect(button("Apagar contato")).toHaveCount(0);
+  await button("Corrigir contato").click();
+  await page.getByLabel("Nome").fill("");
+  await button("Salvar contato").click();
+  await expect(page.getByLabel("Nome")).toBeFocused();
+  await page.getByLabel("Nome").fill("Nome Corrigido");
+  await expectNoSideScroll(page);
+  await button("Salvar contato").click();
+  await expect(page.locator(":focus")).toContainText("Contato corrigido.");
+  await expect(page.getByText("Nome Corrigido")).toBeVisible();
+
+  await button("Recusar pedido").click();
+  await button("Recusar pedido").click();
+  await button("Apagar contato").click();
+  await button("Voltar").click();
+  await expect(button("Apagar contato")).toBeFocused();
+  await button("Apagar contato").click();
+  await button("Apagar contato").click();
+  await expect(page.locator(":focus")).toContainText("Contato apagado.");
+  await expect(page.getByText("Nome Corrigido")).toHaveCount(0);
+  await expect(page.getByText("Contato apagado a pedido")).toBeVisible();
+});

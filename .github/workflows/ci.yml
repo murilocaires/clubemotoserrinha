@@ -42,6 +42,8 @@ jobs:
       - run: pnpm audit --prod --audit-level high
       - run: pnpm build
       - run: pnpm --filter @clube/db migrate:deploy
+        env:
+          DATABASE_URL: postgresql://clube:clube@localhost:5432/clube
       - run: pnpm db:seed
       - run: pnpm --filter @clube/e2e exec playwright install --with-deps chromium
       - run: pnpm test:e2e

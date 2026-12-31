@@ -1,6 +1,7 @@
 import {
   type BikeModel,
   type ListBikeModels,
+  type ListBikeModelsQuery,
   periodErrors,
   type RentalPeriod,
   todayInBahia,
@@ -27,18 +28,37 @@ export const modelNotFound = () => new HttpError(404, "NOT_FOUND", "Moto não en
 
 export async function listBikeModels(
   db: Database,
-  { page, pageSize }: { page: number; pageSize: number },
+  { page, pageSize, startDate, endDate }: ListBikeModelsQuery,
+  now: Date,
 ): Promise<ListBikeModels> {
-  const [items, total] = await db.$transaction([
+  const period = startDate && endDate ? { startDate, endDate } : null;
+  if (period) assertValidPeriod(period, now);
+  const [models, total] = await db.$transaction([
     db.bikeModel.findMany({
       where: visible,
-      select: catalogFields,
+      select: { id: true, ...catalogFields },
       orderBy: [{ dailyCents: "asc" }, { id: "asc" }],
       skip: (page - 1) * pageSize,
       take: pageSize,
     }),
     db.bikeModel.count({ where: visible }),
   ]);
+  // Uma consulta para a página inteira, e não uma por modelo.
+  const freeBikes = period
+    ? await db.bike.findMany({
+        where: {
+          modelId: { in: models.map(({ id }) => id) },
+          ...freeBikeWhere(toDates(period), todayInBahia(now)),
+        },
+        select: { modelId: true },
+        distinct: ["modelId"],
+      })
+    : [];
+  const free = new Set(freeBikes.map(({ modelId }) => modelId));
+  const items = models.map(({ id, ...model }) => ({
+    ...model,
+    available: period && free.has(id),
+  }));
   return { items, total };
 }
 
@@ -53,6 +73,11 @@ export async function getBikeModel(
   if (!model) throw modelNotFound();
   return model;
 }
+
+const toDates = ({ startDate, endDate }: RentalPeriod) => ({
+  startDate: toDatabaseDate(startDate),
+  endDate: toDatabaseDate(endDate),
+});
 
 export function assertValidPeriod(period: RentalPeriod, now: Date): void {
   const fields = periodErrors(period, todayInBahia(now));
@@ -96,13 +121,9 @@ export async function isAvailable(
   period: RentalPeriod,
   now: Date,
 ): Promise<boolean> {
-  const dates = {
-    startDate: toDatabaseDate(period.startDate),
-    endDate: toDatabaseDate(period.endDate),
-  };
   const bike = await db.bike.findFirst({
     select: { id: true },
-    where: { modelId, ...freeBikeWhere(dates, todayInBahia(now)) },
+    where: { modelId, ...freeBikeWhere(toDates(period), todayInBahia(now)) },
   });
   return bike !== null;
 }

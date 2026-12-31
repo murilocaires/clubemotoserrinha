@@ -28,6 +28,7 @@ A api roda TypeScript direto no Node, sem compilar: importe com extensão `.ts` 
 - `pnpm test:e2e`: Playwright em celular e desktop, sobre `pnpm build` e banco com seed
 - `pnpm db:migrate`, `pnpm db:seed`: banco local
 - `pnpm admin:create <email> "<nome>"`: cria a conta do painel ou redefine a senha
+- `pnpm admin:disable <email>`: tira o acesso de quem saiu da equipe
 - `node --test .claude/tests/*.test.mjs`: testa a própria configuração dos agentes
 
 ## Como trabalhar

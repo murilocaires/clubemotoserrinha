@@ -1,7 +1,7 @@
 import { createDatabase } from "@clube/db";
 import { buildApp } from "./app.ts";
+import { startPersonalDataCleanup } from "./cleanup.ts";
 import { loadConfig } from "./config.ts";
-import { startPersonalDataCleanup } from "./modules/bookings/cleanup.ts";
 
 const config = loadConfig(process.env);
 const db = createDatabase();

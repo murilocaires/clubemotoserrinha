@@ -1,10 +1,14 @@
-import { AGENDA_DAYS, addDays, type agendaSchema, todayInBahia } from "@clube/contracts";
+import {
+  AGENDA_DAYS,
+  AGENDA_PAGE_SIZE,
+  addDays,
+  type agendaSchema,
+  todayInBahia,
+} from "@clube/contracts";
 import type { Database } from "@clube/db";
 import type { z } from "zod";
 import { fromDatabaseDate, toDatabaseDate } from "../../dates.ts";
 import { isLate } from "../admin-bookings/service.ts";
-
-export const AGENDA_PAGE_SIZE = 50;
 
 export async function getAgenda(
   db: Database,

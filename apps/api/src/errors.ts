@@ -35,6 +35,9 @@ export class HttpError extends Error {
   }
 }
 
+export const unauthenticated = () =>
+  new HttpError(401, "UNAUTHENTICATED", "Entre na sua conta para continuar.");
+
 export function handleError(
   error: FastifyError | HttpError,
   request: FastifyRequest,

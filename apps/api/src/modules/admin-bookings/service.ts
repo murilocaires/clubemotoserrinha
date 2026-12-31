@@ -9,6 +9,7 @@ import {
   type ChangeBooking,
   PAGE_SIZE,
   todayInBahia,
+  type UpdateContact,
 } from "@clube/contracts";
 import { type Database, type DatabaseClient, isBikeConflict, type Prisma } from "@clube/db";
 import { z } from "zod";
@@ -37,6 +38,17 @@ type Row = Prisma.BookingGetPayload<{ select: typeof listFields }>;
 export const isLate = (status: BookingStatus, endDate: string, today: string) =>
   status === "ACTIVE" && endDate < today;
 
+/** O período passou sem confirmação ou sem retirada. */
+export const isExpired = (status: BookingStatus, endDate: string, today: string) =>
+  (status === "PENDING" || status === "CONFIRMED") && endDate <= today;
+
+/** Esperando resposta de verdade: o vencido não esconde os novos. */
+const waiting = (today: string) =>
+  ({
+    status: "PENDING",
+    endDate: { gt: toDatabaseDate(today) },
+  }) satisfies Prisma.BookingWhereInput;
+
 function toAdminBooking(row: Row, today: string): AdminBooking {
   const { model, bike, startDate, endDate, createdAt, ...fields } = row;
   const end = fromDatabaseDate(endDate);
@@ -47,6 +59,7 @@ function toAdminBooking(row: Row, today: string): AdminBooking {
     startDate: fromDatabaseDate(startDate),
     endDate: end,
     isLate: isLate(row.status, end, today),
+    isExpired: isExpired(row.status, end, today),
     createdAt: createdAt.toISOString(),
   };
 }
@@ -62,7 +75,8 @@ export async function listBookings(
   { status, page }: { status?: BookingStatus | undefined; page: number },
   now: Date,
 ) {
-  const where = status ? { status } : {};
+  const today = todayInBahia(now);
+  const where = status === "PENDING" ? waiting(today) : status ? { status } : {};
   const [rows, total] = await db.$transaction([
     db.booking.findMany({
       where,
@@ -73,7 +87,6 @@ export async function listBookings(
     }),
     db.booking.count({ where }),
   ]);
-  const today = todayInBahia(now);
   return { items: rows.map((row) => toAdminBooking(row, today)), total };
 }
 
@@ -87,7 +100,7 @@ export async function getOverview(db: Database, now: Date): Promise<AdminOvervie
   const [pending, todayRows, pendingCount, pickUpsToday, returnsToday, active] =
     await db.$transaction([
       db.booking.findMany({
-        where: { status: "PENDING" },
+        where: waiting(today),
         select: listFields,
         orderBy: orderFor("PENDING"),
         take: 5,
@@ -98,7 +111,7 @@ export async function getOverview(db: Database, now: Date): Promise<AdminOvervie
         orderBy: [{ endDate: "asc" }, { id: "asc" }],
         take: OVERVIEW_LIMIT,
       }),
-      db.booking.count({ where: { status: "PENDING" } }),
+      db.booking.count({ where: waiting(today) }),
       db.booking.count({ where: pickUps }),
       db.booking.count({ where: returns }),
       db.booking.count({ where: { status: "ACTIVE" } }),
@@ -126,6 +139,20 @@ function dateBlock(
     if (fromDatabaseDate(endDate) <= today) return "O período desta reserva já passou.";
   }
   return null;
+}
+
+const hasContact = (row: { customerName: string | null; customerPhone: string | null }) =>
+  row.customerName !== null || row.customerPhone !== null;
+
+/** Por que o contato não pode ser apagado ainda (RP-28). `null` quando pode. */
+function eraseBlock(
+  { status, endDate }: { status: BookingStatus; endDate: Date },
+  today: string,
+): string | null {
+  if (status === "COMPLETED") return "O contato de uma locação feita fica guardado por 5 anos.";
+  const isOver = status === "DECLINED" || status === "CANCELLED";
+  if (isOver || isExpired(status, fromDatabaseDate(endDate), today)) return null;
+  return "Este pedido está em aberto. Encerre-o antes de apagar o contato.";
 }
 
 const auditChangesSchema = z.object({
@@ -182,6 +209,7 @@ export async function getBooking(
       where: { entity: "BOOKING", entityId: id },
       select: {
         id: true,
+        action: true,
         changes: true,
         createdAt: true,
         user: { select: { name: true, role: true } },
@@ -199,9 +227,11 @@ export async function getBooking(
     actions,
     freeBikes: freeBikes.map((bike) => ({ ...bike, isCurrent: bike.id === bikeId })),
     hasAccount: row.customerId !== null,
+    canEraseContact: hasContact(row) && !eraseBlock(row, today),
     otherBookings: others.map((other) => toAdminBooking(other, today)),
     history: logs.map((log) => ({
       id: log.id,
+      action: log.action,
       ...auditChangesSchema.parse(log.changes),
       userName: authorName(log.user),
       createdAt: log.createdAt.toISOString(),
@@ -281,7 +311,10 @@ export async function changeBooking(
         );
       }
 
-      await tx.booking.update({ where: { id }, data: { status: to, bikeId } });
+      await tx.booking.update({
+        where: { id },
+        data: { status: to, bikeId, ...(change.action === "return" && { returnedAt: now }) },
+      });
       await tx.auditLog.create({
         data: {
           userId,
@@ -305,4 +338,42 @@ export async function changeBooking(
     }
     throw bikeTaken();
   }
+}
+
+/** Corrige o contato ou, com `null`, apaga a pedido da pessoa (RP-28). O histórico não leva o dado. */
+export async function changeContact(
+  db: Database,
+  id: string,
+  contact: UpdateContact | null,
+  { userId, now }: { userId: string; now: Date },
+): Promise<AdminBookingDetail> {
+  return db.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "Booking" WHERE id = ${id}::uuid FOR UPDATE`;
+    const booking = await tx.booking.findUnique({
+      where: { id },
+      select: { status: true, endDate: true, customerName: true, customerPhone: true },
+    });
+    if (!booking) throw notFound();
+    const block = hasContact(booking)
+      ? !contact && eraseBlock(booking, todayInBahia(now))
+      : "O contato deste pedido já foi apagado.";
+    if (block) throw new HttpError(409, "CONFLICT", block);
+
+    await tx.booking.update({
+      where: { id },
+      data: { customerName: contact?.name ?? null, customerPhone: contact?.phone ?? null },
+    });
+    const { status } = booking;
+    await tx.auditLog.create({
+      data: {
+        userId,
+        action: contact ? "contactUpdate" : "contactErase",
+        entity: "BOOKING",
+        entityId: id,
+        changes: { before: status, status, plate: null },
+        createdAt: now,
+      },
+    });
+    return getBooking(tx, id, now);
+  });
 }

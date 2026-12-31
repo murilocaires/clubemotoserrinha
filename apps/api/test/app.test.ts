@@ -61,6 +61,7 @@ describe("catálogo", () => {
     await createModel(db);
     const [item] = (await app.inject("/bike-models")).json().items;
     expect(Object.keys(item).sort()).toEqual([
+      "available",
       "category",
       "dailyCents",
       "imageUrl",

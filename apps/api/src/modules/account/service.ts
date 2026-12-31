@@ -7,10 +7,9 @@ import {
   type UpdateAccount,
 } from "@clube/contracts";
 import type { Database, Prisma } from "@clube/db";
-import { unauthenticated } from "../../access.ts";
 import { fromDatabaseDate, toDatabaseDate } from "../../dates.ts";
-import { HttpError } from "../../errors.ts";
-import { isLate } from "../admin-bookings/service.ts";
+import { HttpError, unauthenticated } from "../../errors.ts";
+import { isExpired, isLate } from "../admin-bookings/service.ts";
 import { type Context, confirmPassword } from "../auth/service.ts";
 import { type CurrentUser, lockActiveUser } from "../auth/session.ts";
 
@@ -72,7 +71,7 @@ function toMyBooking(
 ): MyBooking {
   const { status } = row;
   const endDate = fromDatabaseDate(row.endDate);
-  const isExpired = (status === "PENDING" || status === "CONFIRMED") && endDate <= today;
+  const expired = isExpired(status, endDate, today);
   return {
     ...row,
     modelName: model.name,
@@ -81,8 +80,8 @@ function toMyBooking(
     startDate: fromDatabaseDate(row.startDate),
     endDate,
     isLate: isLate(status, endDate, today),
-    isExpired,
-    canCancel: status === "PENDING" && !isExpired,
+    isExpired: expired,
+    canCancel: status === "PENDING" && !expired,
     createdAt: row.createdAt.toISOString(),
   };
 }
