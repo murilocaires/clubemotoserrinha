@@ -29,6 +29,11 @@ pnpm dev
 
 Site em http://localhost:3000 e api em http://localhost:3333/health. Motos e preços do seed são fictícios.
 
+## Testar sem instalar nada
+
+O GitHub sobe uma demonstração com dados fictícios e abre o site no navegador:
+[criar a demonstração](https://codespaces.new/murilocaires/clubemotoserrinha?quickstart=1). O terminal mostra o endereço e as contas de teste. Ao terminar, pare ou apague em https://github.com/codespaces.
+
 ## Trabalhar com os agentes
 
 Abra o Claude Code nesta pasta e peça em português, ou use os comandos:

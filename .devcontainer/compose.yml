@@ -1,0 +1,20 @@
+# Ambiente de demonstração no GitHub Codespaces. Só dados fictícios; não serve para produção.
+services:
+  app:
+    image: mcr.microsoft.com/devcontainers/typescript-node:24-bookworm
+    command: sleep infinity
+    volumes:
+      - ..:/workspaces/clubemotoserrinha
+    # Mesma rede do banco: a api o encontra em localhost, como no desenvolvimento.
+    network_mode: service:postgres
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: clube
+      POSTGRES_PASSWORD: clube
+      POSTGRES_DB: clube
+    volumes:
+      - postgres:/var/lib/postgresql/data
+volumes:
+  postgres:

@@ -7,6 +7,7 @@
     "start": "node --env-file-if-exists=../../.env src/server.ts",
     "admin:create": "node --env-file=development.env --env-file-if-exists=../../.env scripts/create-admin.ts",
     "admin:disable": "node --env-file=development.env --env-file-if-exists=../../.env scripts/disable-admin.ts",
+    "demo": "node --env-file=development.env --env-file=../../.env.demo scripts/demo.ts",
     "typecheck": "tsc -p .",
     "test": "vitest run"
   },
