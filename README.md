@@ -20,6 +20,7 @@ pnpm db:migrate
 
 ```bash
 pnpm db:seed
+pnpm admin:create voce@exemplo.com "Seu nome"   # conta do painel em /admin; repetir redefine a senha
 ```
 
 ```bash

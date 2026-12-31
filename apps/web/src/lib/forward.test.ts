@@ -1,7 +1,7 @@
 import { errorSchema } from "@clube/contracts";
 import { afterEach, expect, test, vi } from "vitest";
 import { lastForwardedIp } from "./client-ip";
-import { forwardToApi } from "./forward";
+import { forwardToApi, forwardWithSession } from "./forward";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -73,4 +73,29 @@ test("desiste da api em 8 segundos, antes dos 10 do navegador", async () => {
   const response = await forwardToApi(post({}), "/bookings");
   expect(timeout).toHaveBeenCalledWith(8_000);
   expect(response.status).toBe(502);
+});
+
+const sessionPost = (headers: Record<string, string>) =>
+  forwardWithSession(post({ Host: "site.test", Cookie: "clube_sessao=x", ...headers }), "/auth/x");
+
+test("com sessão, leva o cookie à api e devolve o que ela gravar", async () => {
+  const api = stubApi(
+    async () => new Response(null, { status: 204, headers: { "Set-Cookie": "clube_sessao=y" } }),
+  );
+  const response = await sessionPost({ Origin: "http://site.test" });
+  expect(new Headers(api.mock.calls[0]?.[1].headers).get("cookie")).toBe("clube_sessao=x");
+  expect(response.status).toBe(204);
+  expect(response.headers.get("set-cookie")).toBe("clube_sessao=y");
+});
+
+test.each([
+  ["outro site", { Origin: "http://outro.test" }],
+  ["outro endereço que contém o nosso", { Origin: "http://site.test.outro.test" }],
+  ["origem oculta", { Origin: "null" }],
+  ["nenhuma origem", {}],
+])("com sessão, recusa escrita vinda de %s", async (_, headers) => {
+  const api = stubApi(async () => Response.json({}));
+  const response = await sessionPost(headers);
+  expect(response.status).toBe(403);
+  expect(api).not.toHaveBeenCalled();
 });

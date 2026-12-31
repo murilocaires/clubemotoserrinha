@@ -56,7 +56,7 @@ async function createInTransaction(
   const model = await getBikeModel(tx, input.bikeModelSlug);
   const { id: modelId, slug, name, dailyCents, weeklyCents, monthlyCents } = model;
   const rates = { dailyCents, weeklyCents, monthlyCents };
-  if (!(await isAvailable(tx, modelId, input))) {
+  if (!(await isAvailable(tx, modelId, input, createdAt))) {
     throw new HttpError(409, "BIKE_UNAVAILABLE", "Esta moto não está disponível nesse período.");
   }
   const { months, weeks, dailies, totalCents } = quoteRental(rates, countDays(input));

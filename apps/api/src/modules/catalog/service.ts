@@ -5,7 +5,7 @@ import {
   type RentalPeriod,
   todayInBahia,
 } from "@clube/contracts";
-import type { Database, DatabaseClient } from "@clube/db";
+import type { Database, DatabaseClient, Prisma } from "@clube/db";
 import { toDatabaseDate } from "../../dates.ts";
 import { HttpError } from "../../errors.ts";
 
@@ -57,25 +57,50 @@ export function assertValidPeriod(period: RentalPeriod, now: Date): void {
   if (fields) throw new HttpError(400, "INVALID_INPUT", "Confira as datas.", { fields });
 }
 
+/**
+ * Unidade livre no período inteiro. A que está na rua com a devolução vencida segue ocupada
+ * para quem quer retirar até hoje (RP-19). `except` ignora a própria reserva, ao trocar a moto.
+ */
+export function freeBikeWhere(
+  { startDate, endDate }: { startDate: Date; endDate: Date },
+  today: string,
+  except?: string,
+) {
+  const isPast = startDate <= toDatabaseDate(today);
+  return {
+    status: "AVAILABLE",
+    bookings: {
+      none: {
+        ...(except && { id: { not: except } }),
+        OR: [
+          {
+            status: { in: ["CONFIRMED", "ACTIVE"] },
+            startDate: { lt: endDate },
+            endDate: { gt: startDate },
+          },
+          ...(isPast
+            ? [{ status: "ACTIVE" as const, endDate: { lte: toDatabaseDate(today) } }]
+            : []),
+        ],
+      },
+    },
+  } satisfies Prisma.BikeWhereInput;
+}
+
 /** Há ao menos uma mesma unidade livre no período inteiro (RP-11). */
 export async function isAvailable(
   db: DatabaseClient,
   modelId: string,
-  { startDate, endDate }: RentalPeriod,
+  period: RentalPeriod,
+  now: Date,
 ): Promise<boolean> {
+  const dates = {
+    startDate: toDatabaseDate(period.startDate),
+    endDate: toDatabaseDate(period.endDate),
+  };
   const bike = await db.bike.findFirst({
     select: { id: true },
-    where: {
-      modelId,
-      status: "AVAILABLE",
-      bookings: {
-        none: {
-          status: { in: ["CONFIRMED", "ACTIVE"] },
-          startDate: { lt: toDatabaseDate(endDate) },
-          endDate: { gt: toDatabaseDate(startDate) },
-        },
-      },
-    },
+    where: { modelId, ...freeBikeWhere(dates, todayInBahia(now)) },
   });
   return bike !== null;
 }

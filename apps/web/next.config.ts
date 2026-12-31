@@ -5,7 +5,17 @@ import type { NextConfig } from "next";
 const envFile = new URL("../../.env", import.meta.url);
 if (existsSync(envFile)) process.loadEnvFile(envFile);
 
+const securityHeaders = Object.entries({
+  "Strict-Transport-Security": "max-age=31536000",
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "same-origin",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
+  "Cross-Origin-Opener-Policy": "same-origin",
+}).map(([key, value]) => ({ key, value }));
+
 const config: NextConfig = {
+  headers: async () => [{ source: "/:path*", headers: securityHeaders }],
   poweredByHeader: false,
   transpilePackages: ["@clube/contracts"],
 };

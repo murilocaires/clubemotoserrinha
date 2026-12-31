@@ -8,6 +8,9 @@ export default async function setup() {
     stdio: ["ignore", "ignore", "inherit"],
   });
   const db = createDatabase(TEST_DATABASE_URL);
+  await db.auditLog.deleteMany();
+  await db.user.deleteMany();
+  await db.loginAttempt.deleteMany();
   await db.booking.deleteMany();
   await db.bike.deleteMany();
   await db.bikeModel.deleteMany();

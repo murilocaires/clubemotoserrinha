@@ -2,6 +2,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { Prisma, PrismaClient } from "./generated/client.ts";
 import { databaseUrl } from "./url.ts";
 
+export type { Prisma } from "./generated/client.ts";
 export type Database = PrismaClient;
 /** O que serve dentro e fora de transação. */
 export type DatabaseClient = Prisma.TransactionClient;
@@ -11,6 +12,10 @@ export function createDatabase(connectionString = databaseUrl()): Database {
     adapter: new PrismaPg({ connectionString, connectionTimeoutMillis: 5_000 }),
   });
 }
+
+/** A mudança esbarra em outra reserva da mesma unidade (`Booking_no_overlap` ou `Booking_one_active`). */
+export const isBikeConflict = (error: unknown): boolean =>
+  /Booking_no_overlap|Booking_one_active/.test(String(error));
 
 /** Violação de `UNIQUE`. */
 export const isUniqueViolation = (error: unknown): boolean =>

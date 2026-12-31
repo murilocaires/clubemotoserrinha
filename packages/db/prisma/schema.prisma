@@ -58,6 +58,62 @@ enum BookingStatus {
   CANCELLED
 }
 
+enum UserRole {
+  ADMIN
+  CUSTOMER
+}
+
+model User {
+  id           String     @id @default(uuid(7)) @db.Uuid
+  /// Sempre em minúsculas.
+  email        String     @unique
+  name         String
+  passwordHash String
+  role         UserRole
+  isActive     Boolean    @default(true)
+  createdAt    DateTime   @default(now()) @db.Timestamptz
+  updatedAt    DateTime   @updatedAt @db.Timestamptz
+  sessions     Session[]
+  auditLogs    AuditLog[]
+}
+
+model Session {
+  /// SHA-256 do token do cookie: ler o banco não dá acesso a ninguém.
+  tokenHash String   @id
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime @db.Timestamptz
+  createdAt DateTime @default(now()) @db.Timestamptz
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+/// Tentativa de entrar que falhou ou está em curso. E-mail e IP embaralhados; apagada em 24 h.
+model LoginAttempt {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  emailHash String
+  ipHash    String
+  createdAt DateTime @db.Timestamptz
+
+  @@index([ipHash, createdAt])
+  @@index([createdAt])
+}
+
+/// Quem mudou o quê no painel. `changes` nunca leva dado pessoal de cliente.
+model AuditLog {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  action    String
+  entity    String
+  entityId  String   @db.Uuid
+  changes   Json
+  createdAt DateTime @db.Timestamptz
+
+  @@index([entity, entityId, createdAt])
+}
+
 /// Pedido e reserva. A migração acrescenta à mão os CHECKs e a exclusão que impede dupla locação.
 model Booking {
   id             String        @id @default(uuid(7)) @db.Uuid
@@ -94,6 +150,7 @@ model Booking {
   updatedAt DateTime @updatedAt @db.Timestamptz
 
   @@index([modelId])
+  @@index([status, startDate])
   @@index([customerPhone, createdAt])
   @@index([ipHash, createdAt])
 }

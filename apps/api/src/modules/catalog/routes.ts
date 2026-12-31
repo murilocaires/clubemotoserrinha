@@ -54,7 +54,7 @@ export const catalogRoutes: FastifyPluginAsyncZod<Dependencies> = async (app, { 
     async (request) => {
       assertValidPeriod(request.query, now());
       const { id } = await getBikeModel(db, request.params.slug);
-      return { available: await isAvailable(db, id, request.query) };
+      return { available: await isAvailable(db, id, request.query, now()) };
     },
   );
 };
