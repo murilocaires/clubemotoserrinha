@@ -13,7 +13,7 @@ export interface CurrentUser {
   role: UserRole;
 }
 
-const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
+export const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
 export function readToken(cookieHeader: string | undefined, secure: boolean): string | undefined {
   const prefix = `${cookieName(secure)}=`;
@@ -27,9 +27,12 @@ export function sessionCookie(token: string | null, secure: boolean): string {
   return secure ? `${base}; Secure` : base;
 }
 
+/** 256 bits: não há como adivinhar. */
+export const newToken = () => randomBytes(32).toString("base64url");
+
 /** Sempre um token novo: um cookie plantado antes do login não vira sessão. */
 export async function createSession(db: DatabaseClient, userId: string, now: Date) {
-  const token = randomBytes(32).toString("base64url");
+  const token = newToken();
   await db.session.create({
     data: {
       tokenHash: hashToken(token),
@@ -58,3 +61,13 @@ export const deleteSession = (db: Database, token: string) =>
 
 export const deleteOtherSessions = (db: DatabaseClient, userId: string, token: string) =>
   db.session.deleteMany({ where: { userId, tokenHash: { not: hashToken(token) } } });
+
+/**
+ * Segura a conta até o fim da transação: a exclusão dela não passa no meio. `NO KEY` deixa o
+ * histórico ser gravado ao mesmo tempo; sem isso, cancelar e ligar um pedido se travariam.
+ */
+export async function lockActiveUser(tx: DatabaseClient, id: string): Promise<boolean> {
+  const rows = await tx.$queryRaw<unknown[]>`
+    SELECT id FROM "User" WHERE id = ${id}::uuid AND "isActive" FOR NO KEY UPDATE`;
+  return rows.length > 0;
+}

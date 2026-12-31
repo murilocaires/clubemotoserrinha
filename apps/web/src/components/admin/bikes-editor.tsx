@@ -3,13 +3,13 @@
 import { type AdminBike, type BikeStatus, bikeStatusSchema, plateSchema } from "@clube/contracts";
 import { Trash2 } from "lucide-react";
 import { type FormEvent, useRef, useState } from "react";
+import { OutcomeMessage } from "@/components/common/outcome";
+import { useSave } from "@/components/common/use-save";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { panel } from "@/content/panel";
 import { useHydrated } from "@/lib/hydrated";
 import { addBike, deleteBike, setBikeStatus, type WriteResult } from "@/lib/panel-client";
-import { OutcomeMessage } from "./outcome";
-import { useSave } from "./use-save";
 
 const text = panel.model;
 

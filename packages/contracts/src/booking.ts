@@ -14,19 +14,21 @@ export const mobilePhoneSchema = z
   .pipe(z.string().regex(/^(?:55)?[1-9]{2}9\d{8}$/, PHONE_MESSAGE))
   .transform((digits) => `+55${digits.slice(-11)}`);
 
+export const personNameSchema = z
+  .string()
+  .trim()
+  .min(1, "Digite seu nome.")
+  .max(80, "Use até 80 letras.")
+  // O PostgreSQL recusa o caractere nulo; os demais de controle não fazem parte de um nome.
+  .regex(/^\P{Cc}*$/u, "Confira o nome.");
+
 /** POST /bookings */
 export const createBookingSchema = z.object({
   /** Gerada no navegador. Repetir o mesmo envio usa a mesma chave; mudar um dado exige outra. */
   idempotencyKey: z.uuidv4(),
   bikeModelSlug: slugSchema,
   ...rentalPeriodSchema.shape,
-  name: z
-    .string()
-    .trim()
-    .min(1)
-    .max(80)
-    // O PostgreSQL recusa o caractere nulo; os demais de controle não fazem parte de um nome.
-    .regex(/^\P{Cc}*$/u),
+  name: personNameSchema,
   phone: mobilePhoneSchema,
   /** Total que a pessoa viu. A api recalcula e recusa se for diferente (RP-12). */
   expectedTotalCents: z.int().positive(),
@@ -48,6 +50,8 @@ export const bookingReceiptSchema = z.object({
   startDate: calendarDateSchema,
   endDate: calendarDateSchema,
   totalCents: z.int().positive(),
+  /** O pedido entrou na conta de quem o enviou. */
+  inAccount: z.boolean(),
 });
 export type BookingReceipt = z.infer<typeof bookingReceiptSchema>;
 

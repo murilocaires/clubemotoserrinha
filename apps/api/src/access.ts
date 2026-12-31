@@ -4,7 +4,8 @@ import fp from "fastify-plugin";
 import { HttpError } from "./errors.ts";
 import { type CurrentUser, findSessionUser, readToken } from "./modules/auth/session.ts";
 
-export type Access = "public" | "authenticated" | "customer" | "admin";
+/** `optional`: qualquer pessoa, mas a rota quer saber se há sessão. */
+export type Access = "public" | "optional" | "authenticated" | "customer" | "admin";
 
 declare module "fastify" {
   interface FastifyContextConfig {
@@ -15,7 +16,7 @@ declare module "fastify" {
   }
 }
 
-const unauthenticated = () =>
+export const unauthenticated = () =>
   new HttpError(401, "UNAUTHENTICATED", "Entre na sua conta para continuar.");
 
 /** Quem está usando uma rota não pública. */
@@ -44,6 +45,7 @@ export const accessPlugin = fp<{ db: Database; now: () => Date; secureCookies: b
       reply.header("cache-control", "no-store");
       const token = readToken(request.headers.cookie, secureCookies);
       request.user = token ? await findSessionUser(db, token, now()) : null;
+      if (access === "optional") return;
       const { role } = currentUser(request);
       if (access === "admin" || access === "customer") {
         if (role === ROLE_BY_ACCESS[access]) return;

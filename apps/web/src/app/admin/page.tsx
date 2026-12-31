@@ -2,7 +2,7 @@ import { todayInBahia } from "@clube/contracts";
 import { ArrowUpRight, ClipboardList, KeyRound, Motorbike, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { BookingList } from "@/components/admin/booking-list";
-import { Empty, PanelBox } from "@/components/admin/panel-box";
+import { Empty, PanelBox } from "@/components/common/panel-box";
 import { panel } from "@/content/panel";
 import { getOverview, requireAdmin } from "@/lib/admin-api";
 import { formatLongDate } from "@/lib/format";

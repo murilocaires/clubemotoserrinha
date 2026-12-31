@@ -12,8 +12,8 @@ if (!email || !name) {
 }
 
 const chosen = process.env.ADMIN_PASSWORD;
-if (chosen && (chosen.length < MIN_PASSWORD_LENGTH || chosen.length > 200)) {
-  console.error(`ADMIN_PASSWORD precisa ter de ${MIN_PASSWORD_LENGTH} a 200 caracteres.`);
+if (chosen && (chosen.length < MIN_PASSWORD_LENGTH.ADMIN || chosen.length > 200)) {
+  console.error(`ADMIN_PASSWORD precisa ter de ${MIN_PASSWORD_LENGTH.ADMIN} a 200 caracteres.`);
   process.exit(1);
 }
 const password = chosen || randomBytes(15).toString("base64url");

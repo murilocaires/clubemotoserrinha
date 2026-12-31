@@ -1,10 +1,12 @@
 import { type BookingReceipt, formatCalendarDate } from "@clube/contracts";
+import Link from "next/link";
 import { useEffect, useRef } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { DataList } from "@/components/ui/data-list";
 import { Notice } from "@/components/ui/notice";
 import { bike } from "@/content/bike";
 import { formatCents } from "@/lib/money";
+import { savePendingClaim } from "@/lib/pending-claim";
 
 const text = bike.confirmation;
 
@@ -12,10 +14,12 @@ type ConfirmationProps = {
   receipt: BookingReceipt;
   /** Como a pessoa digitou. Ausente em pedido retomado. */
   phone?: string | undefined;
+  /** Ausente em pedido retomado: aí não se sabe se ele está em alguma conta. */
+  idempotencyKey?: string | undefined;
   onNewRequest: () => void;
 };
 
-export function Confirmation({ receipt, phone, onNewRequest }: ConfirmationProps) {
+export function Confirmation({ receipt, phone, idempotencyKey, onNewRequest }: ConfirmationProps) {
   const title = useRef<HTMLHeadingElement>(null);
   const isNew = phone !== undefined;
   const notice = isNew ? text.pending : text.resumed;
@@ -48,6 +52,29 @@ export function Confirmation({ receipt, phone, onNewRequest }: ConfirmationProps
           ...(isNew ? [{ label: text.fields.phone, value: phone }] : []),
         ]}
       />
+      {idempotencyKey && (
+        <section className="rounded-card border border-border bg-surface-soft p-5">
+          <h3 className="font-bold">{text.follow.title}</h3>
+          <p className="mt-1 text-sm text-text-muted">
+            {receipt.inAccount ? text.follow.withAccount : text.follow.withoutAccount}
+          </p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            {(receipt.inAccount ? text.follow.accountLinks : text.follow.visitorLinks).map(
+              ({ href, label }) => (
+                <Link
+                  key={href}
+                  href={href}
+                  // Leva a chave do envio para ligar este pedido à conta.
+                  onClick={() => receipt.inAccount || savePendingClaim({ idempotencyKey, receipt })}
+                  className={`flex-1 whitespace-nowrap ${buttonVariants.secondary}`}
+                >
+                  {label}
+                </Link>
+              ),
+            )}
+          </div>
+        </section>
+      )}
       <Button variant="secondary" block onClick={onNewRequest}>
         {text.newRequest}
       </Button>

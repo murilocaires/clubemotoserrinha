@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { boxClass } from "@/components/admin/panel-box";
-import { PasswordForm } from "@/components/admin/password-form";
+import { boxClass } from "@/components/common/panel-box";
+import { PasswordForm } from "@/components/common/password-form";
 import { panel } from "@/content/panel";
 
 const text = panel.account;
@@ -12,7 +12,7 @@ export default function PasswordPage() {
       <h1 className="font-semibold text-[1.8125rem]">{text.title}</h1>
       <p className="mt-3 mb-6 text-sm text-text-muted">{text.text}</p>
       <div className={`p-5 ${boxClass}`}>
-        <PasswordForm />
+        <PasswordForm userRole="ADMIN" />
       </div>
     </div>
   );

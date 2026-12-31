@@ -2,13 +2,13 @@
 
 import { type AdminBikeModel, MAX_PHOTO_BYTES, PHOTO_TYPES } from "@clube/contracts";
 import { type ChangeEvent, useRef } from "react";
+import { OutcomeMessage } from "@/components/common/outcome";
+import { useSave } from "@/components/common/use-save";
 import { Button } from "@/components/ui/button";
 import { panel } from "@/content/panel";
 import { useHydrated } from "@/lib/hydrated";
 import { sendPhoto } from "@/lib/panel-client";
 import { ModelPhoto } from "./model-photo";
-import { OutcomeMessage } from "./outcome";
-import { useSave } from "./use-save";
 
 const text = panel.model;
 const isAccepted = ({ type, size }: File) =>

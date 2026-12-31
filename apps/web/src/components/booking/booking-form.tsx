@@ -9,10 +9,12 @@ import {
   quoteRental,
   type RentalPeriod,
 } from "@clube/contracts";
+import Link from "next/link";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
+import { account } from "@/content/account";
 import { bike } from "@/content/bike";
 import {
   type AvailabilityResult,
@@ -47,15 +49,17 @@ type BookingFormProps = {
   today: string;
   initialPeriod: RentalPeriod;
   focusStart: boolean;
-  onConfirmed: (receipt: BookingReceipt, phone: string) => void;
+  /** De quem entrou na conta. */
+  contact: { name: string; phone: string };
+  onConfirmed: (receipt: BookingReceipt, phone: string, idempotencyKey: string) => void;
 };
 
 const isDateField = (field: BookingField) => field === "startDate" || field === "endDate";
 
 export function BookingForm(props: BookingFormProps) {
-  const { slug, today, initialPeriod, focusStart, onConfirmed } = props;
+  const { slug, today, initialPeriod, focusStart, contact, onConfirmed } = props;
   const [rates, setRates] = useRates();
-  const [values, setValues] = useState<BookingValues>({ ...initialPeriod, name: "", phone: "" });
+  const [values, setValues] = useState<BookingValues>({ ...initialPeriod, ...contact });
   const [revealed, setRevealed] = useState<Partial<Record<BookingField, boolean>>>({
     startDate: initialPeriod.startDate !== "",
     endDate: initialPeriod.endDate !== "",
@@ -165,7 +169,7 @@ export function BookingForm(props: BookingFormProps) {
 
     switch (result.kind) {
       case "confirmed":
-        onConfirmed(result.receipt, values.phone);
+        onConfirmed(result.receipt, values.phone, idempotencyKey);
         return;
       case "invalid":
         setSubmission({ kind: "idle" });
@@ -286,7 +290,12 @@ export function BookingForm(props: BookingFormProps) {
           </Notice>
         )}
 
-        <p className="text-text-muted text-xs leading-relaxed">{bike.privacy}</p>
+        <p className="text-text-muted text-xs leading-relaxed">
+          {bike.privacy}{" "}
+          <Link href="/privacidade" target="_blank" className="underline underline-offset-3">
+            {account.register.privacyLink}
+          </Link>
+        </p>
         <Button
           type="submit"
           // Sem isto o campo perde o foco no toque, o erro dele aparece e empurra o botão para longe.

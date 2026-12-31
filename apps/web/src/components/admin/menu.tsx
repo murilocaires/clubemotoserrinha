@@ -20,6 +20,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Logo } from "@/components/site/logo";
 import { panel } from "@/content/panel";
 import { signOut } from "@/lib/panel-client";
+import { clearTab } from "@/lib/receipt-storage";
 
 const text = panel.menu;
 const links = [
@@ -48,6 +49,7 @@ export function AdminMenu({ user, pendingCount }: { user: SessionUser; pendingCo
     setExit("sending");
     const result = await signOut();
     if (result.kind !== "done") return setExit("failed");
+    clearTab();
     router.replace("/entrar");
     router.refresh();
   }

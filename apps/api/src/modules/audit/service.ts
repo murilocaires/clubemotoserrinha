@@ -1,5 +1,5 @@
-import { type AuditEntry, auditEntrySchema, PAGE_SIZE } from "@clube/contracts";
-import type { Database } from "@clube/db";
+import { type AuditEntry, auditEntrySchema, PAGE_SIZE, type UserRole } from "@clube/contracts";
+import type { Database, Prisma } from "@clube/db";
 import { z } from "zod";
 
 const values = z.record(z.string(), z.unknown());
@@ -10,15 +10,25 @@ const bookingChanges = z
 const fleetChanges = z.object({ before: values.default({}), after: values.default({}) });
 const entity = auditEntrySchema.shape.entity;
 
+/** O histórico não leva dado pessoal de cliente, nem o nome. */
+export const authorName = ({ name, role }: { name: string; role: UserRole }) =>
+  role === "CUSTOMER" ? "Cliente" : name;
+
+/** O cliente trocar a própria senha fica registrado, mas não é mudança da equipe. */
+const shown = {
+  NOT: { entity: "USER", user: { role: "CUSTOMER" } },
+} satisfies Prisma.AuditLogWhereInput;
+
 export async function listAudit(db: Database, page: number) {
   const [logs, total] = await db.$transaction([
     db.auditLog.findMany({
-      include: { user: { select: { name: true } } },
+      where: shown,
+      include: { user: { select: { name: true, role: true } } },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       skip: (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
     }),
-    db.auditLog.count(),
+    db.auditLog.count({ where: shown }),
   ]);
 
   const ids = logs.map(({ entityId }) => entityId);
@@ -27,12 +37,12 @@ export async function listAudit(db: Database, page: number) {
     db.booking.findMany({ where, select: { id: true, code: true } }),
     db.bikeModel.findMany({ where, select: { id: true, name: true } }),
     db.bike.findMany({ where, select: { id: true, plate: true } }),
-    db.user.findMany({ where, select: { id: true, name: true } }),
+    db.user.findMany({ where, select: { id: true, name: true, role: true } }),
   ]);
   const names = new Map([
     ...bookings.map(({ id, code }) => [id, code] as const),
     ...models.map(({ id, name }) => [id, name] as const),
-    ...users.map(({ id, name }) => [id, name] as const),
+    ...users.map(({ id, ...user }) => [id, authorName(user)] as const),
     ...bikes.map(({ id, plate }) => [id, plate] as const),
   ]);
 
@@ -43,7 +53,7 @@ export async function listAudit(db: Database, page: number) {
     const recorded = before.name ?? before.plate ?? after.name ?? after.plate;
     return {
       id: log.id,
-      userName: log.user.name,
+      userName: authorName(log.user),
       entity: entity.parse(log.entity),
       entityId: log.entityId,
       action: log.action,

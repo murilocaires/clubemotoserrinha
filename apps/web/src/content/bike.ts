@@ -97,10 +97,7 @@ export const bike = {
     phone: "Digite o WhatsApp com DDD, como (75) 90000-0000.",
   },
 
-  /*
-   * RASCUNHO: texto jurídico (RP-14). Precisa de revisão de advogado e aprovação
-   * do dono (PA-07) antes de ir ao público.
-   */
+  /** Resumo de `content/privacy.ts`: mantenha os dois iguais (RP-14). */
   privacy:
     "Usamos seu nome e WhatsApp só para a equipe responder a este pedido, sem divulgar. Se ele não virar locação, apagamos os dois 90 dias depois da data de retirada pedida. Seu endereço de internet (IP) é usado por até 24 horas para evitar abuso.",
 
@@ -166,6 +163,16 @@ export const bike = {
       end: "Devolução",
       total: "Total",
       phone: "WhatsApp",
+    },
+    follow: {
+      title: "Acompanhe pelo site",
+      withAccount: "Este pedido está na sua conta.",
+      withoutAccount: "Com uma conta, você vê a situação do pedido quando quiser. É opcional.",
+      accountLinks: [{ href: "/app", label: "Ver minhas reservas" }],
+      visitorLinks: [
+        { href: "/criar-conta", label: "Criar conta" },
+        { href: "/entrar", label: "Já tenho conta" },
+      ],
     },
     newRequest: "Fazer outro pedido",
   },

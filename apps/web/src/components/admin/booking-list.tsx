@@ -1,10 +1,10 @@
 import { type AdminBooking, formatCalendarDate } from "@clube/contracts";
 import Link from "next/link";
+import { boxClass } from "@/components/common/panel-box";
+import { StatusBadge } from "@/components/common/status-badge";
 import { panel } from "@/content/panel";
 import { formatMoment } from "@/lib/format";
 import { formatCents } from "@/lib/money";
-import { boxClass } from "./panel-box";
-import { StatusBadge } from "./status-badge";
 
 const { columns } = panel.bookings;
 const grid = "md:grid md:grid-cols-[1.3fr_1.2fr_1.3fr_0.8fr_1.2fr] md:items-center md:gap-4";

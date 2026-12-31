@@ -1,3 +1,4 @@
-import { forwardToApi } from "@/lib/forward";
+import { forwardWithSession } from "@/lib/forward";
 
-export const POST = (request: Request) => forwardToApi(request, "/bookings");
+/** Leva a sessão, se houver, para o pedido entrar na conta de quem pediu. */
+export const POST = (request: Request) => forwardWithSession(request, "/bookings");

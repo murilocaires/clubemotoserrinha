@@ -2,13 +2,13 @@
 
 import type { AdminBookingDetail, BookingAction, ChangeBooking } from "@clube/contracts";
 import { useState } from "react";
+import { OutcomeMessage } from "@/components/common/outcome";
+import { boxClass, PanelBox } from "@/components/common/panel-box";
+import { useSave } from "@/components/common/use-save";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { panel } from "@/content/panel";
 import { changeBooking } from "@/lib/panel-client";
-import { OutcomeMessage } from "./outcome";
-import { boxClass, PanelBox } from "./panel-box";
-import { useSave } from "./use-save";
 
 const text = panel.actions;
 type SimpleAction = Exclude<BookingAction, "confirm" | "swap">;

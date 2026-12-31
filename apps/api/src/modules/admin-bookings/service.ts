@@ -14,6 +14,7 @@ import { type Database, type DatabaseClient, isBikeConflict, type Prisma } from 
 import { z } from "zod";
 import { fromDatabaseDate, toDatabaseDate } from "../../dates.ts";
 import { HttpError } from "../../errors.ts";
+import { authorName } from "../audit/service.ts";
 import { freeBikeWhere } from "../catalog/service.ts";
 
 const listFields = {
@@ -143,6 +144,7 @@ export async function getBooking(
       ...listFields,
       modelId: true,
       bikeId: true,
+      customerId: true,
       dailyCents: true,
       weeklyCents: true,
       monthlyCents: true,
@@ -178,7 +180,12 @@ export async function getBooking(
       : [],
     db.auditLog.findMany({
       where: { entity: "BOOKING", entityId: id },
-      select: { id: true, changes: true, createdAt: true, user: { select: { name: true } } },
+      select: {
+        id: true,
+        changes: true,
+        createdAt: true,
+        user: { select: { name: true, role: true } },
+      },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     }),
   ]);
@@ -191,11 +198,12 @@ export async function getBooking(
     dailies,
     actions,
     freeBikes: freeBikes.map((bike) => ({ ...bike, isCurrent: bike.id === bikeId })),
+    hasAccount: row.customerId !== null,
     otherBookings: others.map((other) => toAdminBooking(other, today)),
     history: logs.map((log) => ({
       id: log.id,
       ...auditChangesSchema.parse(log.changes),
-      userName: log.user.name,
+      userName: authorName(log.user),
       createdAt: log.createdAt.toISOString(),
     })),
   };

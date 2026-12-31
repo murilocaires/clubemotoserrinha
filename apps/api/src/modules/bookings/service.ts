@@ -15,12 +15,15 @@ import {
 } from "@clube/db";
 import { fromDatabaseDate, toDatabaseDate } from "../../dates.ts";
 import { HttpError } from "../../errors.ts";
+import { lockActiveUser } from "../auth/session.ts";
 import { assertValidPeriod, getBikeModel, isAvailable, modelNotFound } from "../catalog/service.ts";
 import { MAX_BOOKINGS_PER_IP, MAX_BOOKINGS_PER_PHONE, retryAfter } from "./limits.ts";
 
 interface Context {
   now: () => Date;
   ipHash: string;
+  /** Conta de quem pediu, se entrou com uma (RP-23). */
+  customerId: string | null;
 }
 
 export async function createBooking(
@@ -43,14 +46,15 @@ export async function createBooking(
 async function createInTransaction(
   tx: DatabaseClient,
   input: CreateBooking,
-  { now, ipHash }: Context,
+  context: Context,
 ): Promise<BookingReceipt> {
   // Fila por telefone: sem ela, envios simultâneos passariam juntos pelo limite e pelo reenvio.
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(1, hashtext(${input.phone}))`;
 
-  const previous = await findPrevious(tx, input);
+  const previous = await findPrevious(tx, input, context.customerId);
   if (previous) return previous;
 
+  const { now, ipHash } = context;
   const createdAt = now();
   assertValidPeriod(input, createdAt);
 
@@ -70,6 +74,9 @@ async function createInTransaction(
     throw new HttpError(409, "PRICE_CHANGED", "O preço mudou. Confira o novo valor.", { rates });
   }
 
+  // Conta excluída neste instante: o pedido segue como o de quem não tem conta.
+  const isActive = context.customerId && (await lockActiveUser(tx, context.customerId));
+  const customerId = isActive ? context.customerId : null;
   const { code } = await tx.booking.create({
     select: { code: true },
     data: {
@@ -78,6 +85,7 @@ async function createInTransaction(
       modelId,
       startDate: toDatabaseDate(input.startDate),
       endDate: toDatabaseDate(input.endDate),
+      customerId,
       customerName: input.name,
       customerPhone: input.phone,
       ...rates,
@@ -90,13 +98,21 @@ async function createInTransaction(
     },
   });
   const { startDate, endDate } = input;
-  return { code, bikeModel: { slug, name }, startDate, endDate, totalCents };
+  return {
+    code,
+    bikeModel: { slug, name },
+    startDate,
+    endDate,
+    totalCents,
+    inAccount: customerId !== null,
+  };
 }
 
 /** O reenvio idêntico recebe o mesmo recibo, mesmo que a moto já não esteja livre (CA-11). */
 async function findPrevious(
   tx: DatabaseClient,
   input: CreateBooking,
+  customerId: string | null,
 ): Promise<BookingReceipt | null> {
   const booking = await tx.booking.findUnique({
     where: { idempotencyKey: input.idempotencyKey },
@@ -105,6 +121,7 @@ async function findPrevious(
       startDate: true,
       endDate: true,
       totalCents: true,
+      customerId: true,
       customerName: true,
       customerPhone: true,
       model: { select: { slug: true, name: true } },
@@ -118,6 +135,7 @@ async function findPrevious(
     startDate: fromDatabaseDate(booking.startDate),
     endDate: fromDatabaseDate(booking.endDate),
     totalCents: booking.totalCents,
+    inAccount: customerId !== null && booking.customerId === customerId,
   };
   const isSame =
     receipt.bikeModel.slug === input.bikeModelSlug &&

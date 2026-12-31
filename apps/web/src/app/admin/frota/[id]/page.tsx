@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { BackLink } from "@/components/admin/back-link";
 import { BikesEditor } from "@/components/admin/bikes-editor";
 import { ModelForm } from "@/components/admin/model-form";
-import { boxClass, PanelBox } from "@/components/admin/panel-box";
 import { PhotoEditor } from "@/components/admin/photo-editor";
 import { SiteEditor } from "@/components/admin/site-editor";
 import { VisibilityBadge } from "@/components/admin/visibility-badge";
+import { BackLink } from "@/components/common/back-link";
+import { boxClass, PanelBox } from "@/components/common/panel-box";
 import { panel } from "@/content/panel";
 import { getFleetModel } from "@/lib/admin-api";
 

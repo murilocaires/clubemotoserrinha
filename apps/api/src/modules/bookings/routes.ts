@@ -22,7 +22,7 @@ export const bookingRoutes: FastifyPluginAsyncZod<Dependencies> = async (
   app.post(
     "/bookings",
     {
-      config: { access: "public" },
+      config: { access: "optional" },
       schema: {
         body: createBookingSchema,
         response: {
@@ -36,7 +36,8 @@ export const bookingRoutes: FastifyPluginAsyncZod<Dependencies> = async (
     },
     async (request, reply) => {
       const ipHash = hashIp(request.ip, ipHashSecret);
-      const receipt = await createBooking(db, request.body, { now, ipHash });
+      const customerId = request.user?.role === "CUSTOMER" ? request.user.id : null;
+      const receipt = await createBooking(db, request.body, { now, ipHash, customerId });
       return reply.status(201).send(receipt);
     },
   );

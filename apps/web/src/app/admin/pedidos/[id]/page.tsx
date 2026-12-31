@@ -2,11 +2,12 @@ import { countDays, formatCalendarDate } from "@clube/contracts";
 import { MessageCircle } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { BackLink } from "@/components/admin/back-link";
 import { BookingActions } from "@/components/admin/booking-actions";
 import { BookingList } from "@/components/admin/booking-list";
-import { boxClass, PanelBox } from "@/components/admin/panel-box";
-import { StatusBadge } from "@/components/admin/status-badge";
+import { PasswordLink } from "@/components/admin/password-link";
+import { BackLink } from "@/components/common/back-link";
+import { boxClass, PanelBox } from "@/components/common/panel-box";
+import { StatusBadge } from "@/components/common/status-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { DataList } from "@/components/ui/data-list";
 import { bike } from "@/content/bike";
@@ -64,6 +65,12 @@ export default async function BookingPage({ params }: Props) {
               </a>
             ) : (
               <p className="mt-2 text-text-muted">{text.contactDeleted}</p>
+            )}
+            {booking.hasAccount && (
+              <div className="mt-5 space-y-3 border-panel-border border-t pt-4">
+                <p className="text-text-muted">{panel.passwordLink.hasAccount}</p>
+                <PasswordLink bookingId={booking.id} />
+              </div>
             )}
           </div>
         </PanelBox>

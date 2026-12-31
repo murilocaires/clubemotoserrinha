@@ -2,8 +2,8 @@ import { AGENDA_DAYS, addDays, agendaDateSchema, todayInBahia } from "@clube/con
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AgendaTable } from "@/components/admin/agenda-table";
-import { countPages, Pagination, readPage } from "@/components/admin/pagination";
-import { Empty } from "@/components/admin/panel-box";
+import { countPages, Pagination, readPage } from "@/components/common/pagination";
+import { Empty } from "@/components/common/panel-box";
 import { buttonVariants } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { panel } from "@/content/panel";
