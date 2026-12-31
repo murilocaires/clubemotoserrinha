@@ -49,7 +49,10 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/hist
                   </p>
                 ))}
                 <p className="mt-1 text-text-muted text-xs">
-                  {panel.booking.by(entry.userName, formatMoment(entry.createdAt))}
+                  {panel.booking.by(
+                    entry.action.startsWith("staff") ? text.server : entry.userName,
+                    formatMoment(entry.createdAt),
+                  )}
                 </p>
               </li>
             );

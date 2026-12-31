@@ -261,6 +261,10 @@ export const panel = {
     failed: "Não sabemos se foi salvo. Atualize a página e confira.",
     erase: "Apagar contato",
     question: "Apagar nome e WhatsApp deste pedido? Isso não pode ser desfeito.",
+    others: (count: number) =>
+      count === 1
+        ? "Há outro pedido com este WhatsApp, no fim desta página. Abra-o antes, para apagar o dele também."
+        : `Há outros ${count} pedidos com este WhatsApp, no fim desta página. Abra-os antes, para apagar o contato de cada um.`,
     erasing: "Apagando",
     erased: "Contato apagado.",
     back: "Voltar",
@@ -311,11 +315,13 @@ export const panel = {
       password: "Trocou a senha de",
       contactUpdate: "Corrigiu o contato do",
       contactErase: "Apagou o contato do",
-      staffSave: "Acesso criado ou senha redefinida no servidor:",
-      staffDisable: "Acesso retirado no servidor:",
+      staffSave: "Criou o acesso ou redefiniu a senha de",
+      staffDisable: "Retirou o acesso de",
       passwordLink: "Gerou link de nova senha para",
     } as Record<string, string>,
     otherAction: "Mudou",
+    /** Quem assina o que foi feito por comando, sem ninguém logado. */
+    server: "Comando no servidor",
     fields: {
       name: "Nome",
       category: "Etiqueta",

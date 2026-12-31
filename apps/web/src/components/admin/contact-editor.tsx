@@ -61,8 +61,11 @@ export function ContactEditor({ booking }: { booking: AdminBookingDetail }) {
 
   return (
     <div className="mt-4">
-      <OutcomeMessage outcome={outcome} takeFocus={open === null && returnTo === null} />
-      {open === "edit" && (
+      <OutcomeMessage
+        outcome={outcome}
+        takeFocus={!hasContact || (open === null && returnTo === null)}
+      />
+      {open === "edit" && hasContact && (
         <form method="post" noValidate onSubmit={submit} className="space-y-4">
           <Field
             autoFocus
@@ -93,6 +96,7 @@ export function ContactEditor({ booking }: { booking: AdminBookingDetail }) {
       {open === "erase" && (
         <div className="space-y-4">
           <p className="font-medium">{text.question}</p>
+          {booking.otherBookings.length > 0 && <p>{text.others(booking.otherBookings.length)}</p>}
           <div className="flex flex-wrap gap-3">
             <Button autoFocus onClick={erase} pendingLabel={busy ? text.erasing : undefined}>
               {text.erase}
