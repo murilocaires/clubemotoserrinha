@@ -9,6 +9,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { boxClass, Empty } from "@/components/common/panel-box";
 import { LoadingMessage } from "@/components/loading-message";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -16,7 +17,6 @@ import { Notice } from "@/components/ui/notice";
 import { panel } from "@/content/panel";
 import { formatPhone } from "@/lib/format";
 import { searchCustomers } from "@/lib/panel-client";
-import { boxClass, Empty } from "./panel-box";
 
 const text = panel.customers;
 type Query = { search: string; page: number; attempt: number };

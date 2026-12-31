@@ -1,9 +1,9 @@
 import { AGENDA_DAYS, type AgendaBike, formatCalendarDate } from "@clube/contracts";
 import Link from "next/link";
+import { boxClass } from "@/components/common/panel-box";
 import { panel } from "@/content/panel";
 import { type AgendaCell, agendaCells, agendaDays, waitingForLate } from "@/lib/agenda";
 import { formatWeekday } from "@/lib/format";
-import { boxClass } from "./panel-box";
 
 const text = panel.agenda;
 const tones = {

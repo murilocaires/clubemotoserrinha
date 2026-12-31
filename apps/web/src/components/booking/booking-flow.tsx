@@ -10,12 +10,17 @@ import { Confirmation } from "./confirmation";
 
 type View =
   | { kind: "form"; focusStart: boolean }
-  /** `phone` só existe logo após o envio: ele nunca é guardado. */
-  | { kind: "confirmed"; receipt: BookingReceipt; phone?: string };
+  /** Só o recibo é guardado: o resto existe apenas logo após o envio. */
+  | { kind: "confirmed"; receipt: BookingReceipt; phone?: string; idempotencyKey?: string };
 
-type BookingFlowProps = { slug: string; today: string };
+type BookingFlowProps = {
+  slug: string;
+  today: string;
+  /** `null` para quem não entrou na conta. */
+  account: { name: string; phone: string } | null;
+};
 
-export function BookingFlow({ slug, today }: BookingFlowProps) {
+export function BookingFlow({ slug, today, account }: BookingFlowProps) {
   const searched = readPeriod(useSearchParams());
   const [period, setPeriod] = useState(searched);
   const [view, setView] = useState<View>({ kind: "form", focusStart: false });
@@ -31,6 +36,8 @@ export function BookingFlow({ slug, today }: BookingFlowProps) {
       <Confirmation
         receipt={view.receipt}
         phone={view.phone}
+        idempotencyKey={view.idempotencyKey}
+        hasAccount={account !== null}
         onNewRequest={() => {
           clearReceipt(slug);
           // Datas buscadas depois do pedido continuam valendo; as do próprio pedido, não.
@@ -49,9 +56,10 @@ export function BookingFlow({ slug, today }: BookingFlowProps) {
       today={today}
       initialPeriod={period}
       focusStart={view.focusStart}
-      onConfirmed={(receipt, phone) => {
+      contact={account ?? { name: "", phone: "" }}
+      onConfirmed={(receipt, phone, idempotencyKey) => {
         saveReceipt(slug, receipt);
-        setView({ kind: "confirmed", receipt, phone });
+        setView({ kind: "confirmed", receipt, phone, idempotencyKey });
       }}
     />
   );

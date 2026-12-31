@@ -2,8 +2,8 @@ import { type BookingStatus, PAGE_SIZE } from "@clube/contracts";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BookingList } from "@/components/admin/booking-list";
-import { countPages, Pagination, readPage } from "@/components/admin/pagination";
-import { Empty } from "@/components/admin/panel-box";
+import { countPages, Pagination, readPage } from "@/components/common/pagination";
+import { Empty } from "@/components/common/panel-box";
 import { panel } from "@/content/panel";
 import { listBookings } from "@/lib/admin-api";
 

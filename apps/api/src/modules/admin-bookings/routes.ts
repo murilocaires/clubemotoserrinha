@@ -6,11 +6,18 @@ import {
   idParamsSchema,
   listAdminBookingsQuerySchema,
   listAdminBookingsSchema,
+  passwordLinkSchema,
 } from "@clube/contracts";
 import type { Database } from "@clube/db";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { currentUser } from "../../access.ts";
-import { changeBooking, getBooking, getOverview, listBookings } from "./service.ts";
+import {
+  changeBooking,
+  createPasswordLink,
+  getBooking,
+  getOverview,
+  listBookings,
+} from "./service.ts";
 
 interface Dependencies {
   db: Database;
@@ -65,5 +72,18 @@ export const adminBookingRoutes: FastifyPluginAsyncZod<Dependencies> = async (ap
         userId: currentUser(request).id,
         now: now(),
       }),
+  );
+
+  app.post(
+    "/admin/bookings/:id/password-link",
+    {
+      config: { access: "admin" },
+      schema: {
+        params: idParamsSchema,
+        response: { 200: passwordLinkSchema, ...errors, 409: errorSchema },
+      },
+    },
+    (request) =>
+      createPasswordLink(db, request.params.id, { userId: currentUser(request).id, now: now() }),
   );
 };

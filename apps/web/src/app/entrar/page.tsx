@@ -1,37 +1,23 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { LoginForm } from "@/components/admin/login-form";
-import { Logo } from "@/components/site/logo";
-import { panel } from "@/content/panel";
-import { getSessionUser } from "@/lib/admin-api";
+import { AccessCard, AccessSwitch } from "@/components/account/access-card";
+import { LoginForm } from "@/components/account/login-form";
+import { account } from "@/content/account";
+import { homeOf } from "@/lib/home-of";
+import { getSessionUser } from "@/lib/session-api";
 
-export const metadata: Metadata = { title: panel.login.title };
+const text = account.login;
+export const metadata: Metadata = { title: text.title };
 
 export default async function LoginPage() {
   const user = await getSessionUser();
-  if (user?.role === "ADMIN") redirect("/admin");
+  if (user) redirect(homeOf(user.role));
 
   return (
-    <main className="grid min-h-dvh place-items-center bg-surface-strong px-4.5 py-10 [&>a:focus-visible]:outline-action">
-      <div className="w-full max-w-104">
-        <div className="flex justify-center [&_:focus-visible]:outline-action">
-          <Logo onStrong />
-        </div>
-        <div className="mt-9 rounded-panel bg-surface p-6 md:p-9">
-          <h1 className="font-bold text-2xl">{panel.login.title}</h1>
-          <p className="mt-3 text-sm text-text-muted">{panel.login.text}</p>
-          <LoginForm />
-        </div>
-        <p className="mt-6 text-center [&_:focus-visible]:outline-action">
-          <Link
-            href="/"
-            className="inline-flex min-h-11 items-center text-sm text-text-on-strong-muted hover:underline"
-          >
-            {panel.login.back}
-          </Link>
-        </p>
-      </div>
-    </main>
+    <AccessCard title={text.title} text={text.text}>
+      <LoginForm />
+      <p className="mt-5 text-text-muted text-xs leading-relaxed">{text.forgot}</p>
+      <AccessSwitch question={text.noAccount} href="/criar-conta" label={text.register} />
+    </AccessCard>
   );
 }

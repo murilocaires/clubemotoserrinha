@@ -32,7 +32,7 @@ O site de referência (`docs/referencia/analise.md`) é só uma ideia base. Cál
 | RP-11 | O modelo está disponível se ao menos uma mesma unidade está livre em todo o período. Reserva confirmada ou em andamento ocupa a unidade; em manutenção ou inativa, ela não conta para data nenhuma. | Evita prometer troca de moto no meio da locação ou moto sem previsão de volta |
 | RP-12 | O pedido guarda o total e a composição vistos no envio. Se o preço mudou desde a simulação, a pessoa aceita o novo antes de registrar. | Ninguém é surpreendido no valor; mudança de tabela não altera pedido feito |
 | RP-13 | Repetir o mesmo envio devolve o mesmo pedido. Limites em 24 h: 5 pedidos por WhatsApp e 60 por IP. | Internet ruim gera toque repetido. O limite por IP é folgado porque operadoras móveis dividem um IP entre muitos clientes |
-| RP-14 | Nome e WhatsApp do pedido servem só para a equipe responder a ele, sem divulgação. Se não virar locação, são apagados 90 dias após a data de retirada pedida. O site avisa a finalidade e o prazo, sem caixa de aceite. | Necessidade e finalidade (LGPD). O contato responde a um pedido da própria pessoa; base legal e texto final dependem do dono |
+| RP-14 | Nome e WhatsApp do pedido servem só para a equipe responder a ele, sem divulgação. Se não virar locação, são apagados 90 dias após a data de retirada pedida. O site avisa a finalidade e o prazo, sem caixa de aceite. | Necessidade e finalidade (LGPD). O contato responde a um pedido da própria pessoa. O dono delegou o texto à equipe: está em `/privacidade` |
 | RP-15 | O código do pedido é aleatório e serve de referência na conversa com a equipe; não abre consulta pública. | Código pode ser repassado ou adivinhado; não deve expor dado |
 | RP-16 | A equipe entra com e-mail e senha. A sessão vale 7 dias e termina ao sair ou ao redefinir a senha. | Uso diário no celular sem digitar senha toda hora |
 | RP-17 | Todo administrador pode tudo no painel. | Equipe pequena; papéis menores entram quando houver necessidade |
@@ -40,6 +40,12 @@ O site de referência (`docs/referencia/analise.md`) é só uma ideia base. Cál
 | RP-19 | Moto não devolvida no prazo continua ocupada até voltar: não é oferecida para período que comece até hoje, e a unidade só tem uma locação em andamento. | Não se entrega moto que está na rua |
 | RP-20 | Moto com reserva confirmada ou em andamento não pode ser inativada. Pode entrar em manutenção a qualquer momento, mas não é entregue enquanto estiver nela: a equipe troca a moto da reserva. | Quebra não avisa; reserva feita não pode sumir |
 | RP-21 | Modelo com algum pedido não é excluído, só sai do site. | Preserva o histórico |
+| RP-22 | O cliente cria a conta com nome, WhatsApp, e-mail e senha de ao menos 8 caracteres. A conta é opcional para pedir. | Sem serviço pago de envio; mantém o pedido rápido (RP-04) |
+| RP-23 | A conta mostra só os pedidos feitos com ela, ou ligados a ela por quem acabou de pedir. Ter o mesmo WhatsApp não basta. | O número digitado não prova quem é a pessoa |
+| RP-24 | O cliente cancela sozinho o pedido ainda sem resposta. Depois de confirmado, fala com a equipe. | Libera a equipe sem mexer em moto já separada |
+| RP-25 | Quem esqueceu a senha pede à equipe, que envia ao WhatsApp da conta um link de uso único, válido por 24 horas. | Recupera o acesso sem serviço de e-mail |
+| RP-26 | Nome e WhatsApp de locação concluída são apagados 5 anos depois da devolução. | Prazo do Código de Defesa do Consumidor para reclamar de dano; depois disso não há motivo para guardar |
+| RP-27 | O cliente exclui a própria conta, com a senha, se não tiver pedido em aberto. Somem nome, e-mail, WhatsApp e senha da conta e o contato dos pedidos que não viraram locação. | Direito de eliminação (LGPD) sem depender da equipe |
 
 ## Perguntas ao dono
 | Id | Pergunta |
@@ -48,4 +54,4 @@ O site de referência (`docs/referencia/analise.md`) é só uma ideia base. Cál
 | PA-04 | Pagamento online, caução ou contrato digital entram na primeira versão? |
 | PA-05 | Endereço, horários, WhatsApp, documentos exigidos, idade mínima, seguro. Nunca publicar valor inventado |
 | PA-06 | Aceita locação de 1 dia e retirada no mesmo dia? Os limites de 90 dias e 60 dias de antecedência servem? (RP-10) |
-| PA-07 | Guardar o contato de quem não alugou por 90 dias serve? Quem aprova o texto de privacidade? (RP-14) |
+| PA-07 | Guardar o contato de quem não alugou por 90 dias, e o de quem alugou por 5 anos, serve? (RP-14, RP-26) Qual a razão social e o CNPJ para o texto de privacidade? |

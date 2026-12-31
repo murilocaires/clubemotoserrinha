@@ -1,4 +1,4 @@
-import { ArrowUpRight, MapPin } from "lucide-react";
+import { ArrowUpRight, MapPin, UserRound } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "@/components/site/logo";
 import { MobileMenu } from "@/components/site/mobile-menu";
@@ -10,6 +10,7 @@ const links = [
   { href: "/#como-funciona", label: site.menu.howItWorks },
   { href: "/#duvidas", label: site.menu.faq },
 ];
+const account = { href: "/app", label: site.menu.account };
 const contact = { href: "#contato", label: site.menu.contact };
 
 export function Header() {
@@ -36,11 +37,18 @@ export function Header() {
             </Link>
           ))}
         </nav>
+        <Link
+          href={account.href}
+          className="flex items-center gap-2 py-3 text-sm hover:underline max-md:hidden lg:ml-auto"
+        >
+          <UserRound aria-hidden="true" className="size-4" />
+          {account.label}
+        </Link>
         <a href={contact.href} className={`max-lg:hidden ${buttonVariants.outline}`}>
           {contact.label}
           <ArrowUpRight aria-hidden="true" className="size-4" />
         </a>
-        <MobileMenu links={[...links, contact]} />
+        <MobileMenu links={[account, ...links, contact]} />
       </div>
     </header>
   );

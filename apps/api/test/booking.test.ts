@@ -201,7 +201,7 @@ describe("pedido", () => {
     const response = await send(bookingInput(slug, { name: " ", phone: "123" }));
     expect(response.statusCode).toBe(400);
     expect(errorSchema.parse(response.json()).fields).toEqual({
-      name: "Preencha este campo.",
+      name: "Digite seu nome.",
       phone: expect.stringContaining("com DDD"),
     });
   });

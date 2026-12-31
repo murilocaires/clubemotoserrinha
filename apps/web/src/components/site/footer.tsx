@@ -54,6 +54,9 @@ export function Footer() {
             © {todayInBahia().slice(0, 4)} {home.brand}
           </span>
           <span>{text.demo}</span>
+          <Link href="/privacidade" className="hover:underline max-md:py-3">
+            {text.privacy}
+          </Link>
           <Link href="/admin" className="hover:underline max-md:py-3">
             {text.admin}
           </Link>

@@ -11,6 +11,7 @@ export const site = {
     howItWorks: "Como funciona",
     faq: "Dúvidas frequentes",
     contact: "Fale com a Clube",
+    account: "Minha conta",
   },
   footer: {
     motto: ["Sua moto. Seu trabalho.", "Seu próximo passo."],
@@ -21,6 +22,7 @@ export const site = {
     bikes: "Conheça as motos",
     howItWorks: "Como alugar",
     admin: "Área administrativa",
+    privacy: "Privacidade",
     demo: "Versão de apresentação · fotos e valores ilustrativos",
   },
   instagramUrl: "https://www.instagram.com/clubelocacoesdeveiculos/",

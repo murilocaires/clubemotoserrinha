@@ -78,6 +78,14 @@ async function createAdmin(db: Database) {
     },
   };
 }
+/** Dados fictícios de cadastro. A conta nasce pela tela; aqui só é apagada no fim. */
+const newCustomer = () => ({
+  name: "Bia Fictícia",
+  phone: newPhone(),
+  email: `e2e-${randomUUID()}@example.com`,
+  password: "moto verde 7",
+});
+type Customer = ReturnType<typeof newCustomer>;
 type Admin = Awaited<ReturnType<typeof createAdmin>>;
 
 const EXAMPLE_RATES: RateCard = { dailyCents: 6000, weeklyCents: 35_000, monthlyCents: 120_000 };
@@ -156,7 +164,7 @@ type CreateModel = (options?: {
 }) => Promise<ExampleModel>;
 
 export const test = base.extend<
-  { createModel: CreateModel; newAdmin: Admin },
+  { createModel: CreateModel; newAdmin: Admin; customer: Customer },
   { db: Database; admin: Admin }
 >({
   db: [
@@ -182,6 +190,13 @@ export const test = base.extend<
     const admin = await createAdmin(db);
     await use(admin);
     await admin.remove();
+  },
+  customer: async ({ db }, use) => {
+    const customer = newCustomer();
+    await use(customer);
+    const where = { user: { email: customer.email } };
+    await db.auditLog.deleteMany({ where });
+    await db.user.deleteMany({ where: { email: customer.email } });
   },
   createModel: async ({ db }, use) => {
     const created: ExampleModel[] = [];

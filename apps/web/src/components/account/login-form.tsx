@@ -1,16 +1,17 @@
 "use client";
 
-import { loginSchema } from "@clube/contracts";
+import { loginSchema, sessionUserSchema } from "@clube/contracts";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
-import { panel } from "@/content/panel";
+import { account } from "@/content/account";
+import { homeOf } from "@/lib/home-of";
 import { useHydrated } from "@/lib/hydrated";
 import { signIn } from "@/lib/panel-client";
 
-const text = panel.login;
+const text = account.login;
 type Errors = { email?: string | undefined; password?: string | undefined };
 
 export function LoginForm() {
@@ -43,7 +44,8 @@ export function LoginForm() {
     setSending(true);
     const result = await signIn(parsed.data);
     if (result.kind === "done") {
-      router.replace("/admin");
+      const role = sessionUserSchema.safeParse(result.body).data?.role ?? "CUSTOMER";
+      router.replace(homeOf(role));
       router.refresh();
       return;
     }

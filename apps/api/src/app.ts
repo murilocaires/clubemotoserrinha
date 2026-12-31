@@ -9,6 +9,7 @@ import {
 import { accessPlugin } from "./access.ts";
 import { handleError, handleNotFound } from "./errors.ts";
 import { loggerOptions } from "./logger.ts";
+import { accountRoutes } from "./modules/account/routes.ts";
 import { adminBookingRoutes } from "./modules/admin-bookings/routes.ts";
 import { agendaRoutes } from "./modules/agenda/routes.ts";
 import { auditRoutes } from "./modules/audit/routes.ts";
@@ -59,6 +60,7 @@ export async function buildApp({
   await app.register(catalogRoutes, { db, now });
   await app.register(bookingRoutes, { db, now, ipHashSecret });
   await app.register(authRoutes, { db, now, hashSecret: ipHashSecret, secureCookies });
+  await app.register(accountRoutes, { db, now, hashSecret: ipHashSecret, secureCookies });
   await app.register(adminBookingRoutes, { db, now });
   await app.register(fleetRoutes, { db, now });
   await app.register(photoRoutes, { db });

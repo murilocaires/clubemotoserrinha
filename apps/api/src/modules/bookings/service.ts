@@ -21,6 +21,8 @@ import { MAX_BOOKINGS_PER_IP, MAX_BOOKINGS_PER_PHONE, retryAfter } from "./limit
 interface Context {
   now: () => Date;
   ipHash: string;
+  /** Conta de quem pediu, se entrou com uma (RP-23). */
+  customerId: string | null;
 }
 
 export async function createBooking(
@@ -43,7 +45,7 @@ export async function createBooking(
 async function createInTransaction(
   tx: DatabaseClient,
   input: CreateBooking,
-  { now, ipHash }: Context,
+  { now, ipHash, customerId }: Context,
 ): Promise<BookingReceipt> {
   // Fila por telefone: sem ela, envios simultâneos passariam juntos pelo limite e pelo reenvio.
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(1, hashtext(${input.phone}))`;
@@ -78,6 +80,7 @@ async function createInTransaction(
       modelId,
       startDate: toDatabaseDate(input.startDate),
       endDate: toDatabaseDate(input.endDate),
+      customerId,
       customerName: input.name,
       customerPhone: input.phone,
       ...rates,

@@ -1,4 +1,4 @@
-import { PanelNotFound } from "@/components/admin/not-found";
+import { PanelNotFound } from "@/components/common/not-found";
 import { panel } from "@/content/panel";
 
 export default function NotFound() {

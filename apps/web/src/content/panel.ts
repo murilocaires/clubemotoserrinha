@@ -24,16 +24,6 @@ export const panel = {
     message: "Confira sua internet e tente de novo.",
     retry: "Tentar de novo",
   },
-  login: {
-    title: "Entrar no painel",
-    text: "Área da equipe da Clube.",
-    email: "E-mail",
-    password: "Senha",
-    action: "Entrar",
-    pending: "Entrando",
-    failed: "Não conseguimos entrar agora. Confira sua internet e tente de novo.",
-    back: "Voltar ao site",
-  },
   menu: {
     label: "Painel",
     section: "Gestão da locadora",
@@ -122,6 +112,12 @@ export const panel = {
     noPlate: "A definir",
     customer: "Cliente",
     whatsapp: "Abrir conversa no WhatsApp",
+    hasAccount: "Acompanha este pedido pela conta no site.",
+    passwordLink: "Esqueceu a senha? Gerar link",
+    passwordLinkPending: "Gerando link",
+    passwordLinkReady: "Link pronto: vale uma vez, por 24 horas.",
+    passwordLinkSend: "Enviar link no WhatsApp da conta",
+    passwordLinkFailed: "Não conseguimos gerar o link. Tente de novo.",
     contactDeleted: "O contato foi apagado porque o prazo de guarda terminou.",
     otherBookings: "Outros pedidos deste WhatsApp",
     history: "Histórico",
@@ -286,6 +282,7 @@ export const panel = {
       delete: "Excluiu",
       photo: "Trocou a foto do",
       password: "Trocou a senha de",
+      passwordLink: "Gerou link de nova senha para",
     } as Record<string, string>,
     otherAction: "Mudou",
     fields: {
@@ -314,6 +311,8 @@ export const panel = {
     saving: "Salvando",
     saved: "Senha trocada.",
   },
+  passwordMessage: (name: string, url: string) =>
+    `Olá${name && `, ${name}`}! Aqui é da Clube. Crie sua nova senha por este link, que vale uma vez, por 24 horas: ${url}`,
   whatsapp: {
     PENDING: (data) => `${hello(data)} Recebemos seu pedido: ${rental(data)}.`,
     CONFIRMED: (data) => `${hello(data)} Sua reserva está confirmada: ${rental(data)}.`,

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { BackLink } from "@/components/admin/back-link";
 import { ModelForm } from "@/components/admin/model-form";
-import { boxClass } from "@/components/admin/panel-box";
+import { BackLink } from "@/components/common/back-link";
+import { boxClass } from "@/components/common/panel-box";
 import { panel } from "@/content/panel";
 
 const text = panel.model;

@@ -1,5 +1,6 @@
 import "./messages.ts";
 
+export * from "./account.ts";
 export * from "./admin-agenda.ts";
 export * from "./admin-audit.ts";
 export * from "./admin-booking.ts";

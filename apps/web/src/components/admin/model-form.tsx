@@ -3,14 +3,14 @@
 import { type AdminBikeModel, saveBikeModelSchema } from "@clube/contracts";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useRef, useState } from "react";
+import { OutcomeMessage } from "@/components/common/outcome";
+import { useSave } from "@/components/common/use-save";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { panel } from "@/content/panel";
 import { useHydrated } from "@/lib/hydrated";
 import { centsToInput, parseReais } from "@/lib/money";
 import { createdId, createModel, updateModel } from "@/lib/panel-client";
-import { OutcomeMessage } from "./outcome";
-import { useSave } from "./use-save";
 
 const text = panel.model;
 const FIELDS = [

@@ -14,6 +14,8 @@ import { type Database, type DatabaseClient, isBikeConflict, type Prisma } from 
 import { z } from "zod";
 import { fromDatabaseDate, toDatabaseDate } from "../../dates.ts";
 import { HttpError } from "../../errors.ts";
+import { authorName } from "../audit/service.ts";
+import { hashToken, newToken } from "../auth/session.ts";
 import { freeBikeWhere } from "../catalog/service.ts";
 
 const listFields = {
@@ -143,6 +145,7 @@ export async function getBooking(
       ...listFields,
       modelId: true,
       bikeId: true,
+      customerId: true,
       dailyCents: true,
       weeklyCents: true,
       monthlyCents: true,
@@ -178,7 +181,12 @@ export async function getBooking(
       : [],
     db.auditLog.findMany({
       where: { entity: "BOOKING", entityId: id },
-      select: { id: true, changes: true, createdAt: true, user: { select: { name: true } } },
+      select: {
+        id: true,
+        changes: true,
+        createdAt: true,
+        user: { select: { name: true, role: true } },
+      },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     }),
   ]);
@@ -191,11 +199,12 @@ export async function getBooking(
     dailies,
     actions,
     freeBikes: freeBikes.map((bike) => ({ ...bike, isCurrent: bike.id === bikeId })),
+    hasAccount: row.customerId !== null,
     otherBookings: others.map((other) => toAdminBooking(other, today)),
     history: logs.map((log) => ({
       id: log.id,
       ...auditChangesSchema.parse(log.changes),
-      userName: log.user.name,
+      userName: authorName(log.user),
       createdAt: log.createdAt.toISOString(),
     })),
   };
@@ -297,4 +306,43 @@ export async function changeBooking(
     }
     throw bikeTaken();
   }
+}
+
+const PASSWORD_LINK_MS = 24 * 3600_000;
+
+/** Link de nova senha para a equipe enviar (RP-25). Vai ao WhatsApp da conta, não ao do pedido. */
+export async function createPasswordLink(
+  db: Database,
+  id: string,
+  { userId, now }: { userId: string; now: Date },
+) {
+  const booking = await db.booking.findUnique({
+    where: { id },
+    select: { customer: { select: { id: true, name: true, phone: true, role: true } } },
+  });
+  if (!booking) throw notFound();
+  const { customer } = booking;
+  if (customer?.role !== "CUSTOMER" || !customer.phone) {
+    throw new HttpError(409, "CONFLICT", "Este pedido não está ligado a uma conta de cliente.");
+  }
+  const token = newToken();
+  const expiresAt = new Date(now.getTime() + PASSWORD_LINK_MS);
+  await db.$transaction([
+    // Só o último link vale.
+    db.passwordReset.deleteMany({ where: { userId: customer.id } }),
+    db.passwordReset.create({
+      data: { tokenHash: hashToken(token), userId: customer.id, expiresAt },
+    }),
+    db.auditLog.create({
+      data: {
+        userId,
+        action: "passwordLink",
+        entity: "USER",
+        entityId: customer.id,
+        changes: {},
+        createdAt: now,
+      },
+    }),
+  ]);
+  return { token, name: customer.name, phone: customer.phone };
 }

@@ -75,17 +75,33 @@ enum UserRole {
 }
 
 model User {
-  id           String     @id @default(uuid(7)) @db.Uuid
+  id             String          @id @default(uuid(7)) @db.Uuid
   /// Sempre em minúsculas.
-  email        String     @unique
-  name         String
-  passwordHash String
-  role         UserRole
-  isActive     Boolean    @default(true)
-  createdAt    DateTime   @default(now()) @db.Timestamptz
-  updatedAt    DateTime   @updatedAt @db.Timestamptz
-  sessions     Session[]
-  auditLogs    AuditLog[]
+  email          String          @unique
+  name           String
+  passwordHash   String
+  role           UserRole
+  /// Só do cliente. Digitado por ele: não prova de quem é o número (RP-23).
+  phone          String?
+  isActive       Boolean         @default(true)
+  createdAt      DateTime        @default(now()) @db.Timestamptz
+  updatedAt      DateTime        @updatedAt @db.Timestamptz
+  sessions       Session[]
+  auditLogs      AuditLog[]
+  bookings       Booking[]
+  passwordResets PasswordReset[]
+}
+
+/// Link de nova senha enviado pela equipe (RP-25). Uso único.
+model PasswordReset {
+  /// SHA-256 do código do link.
+  tokenHash String   @id
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime @db.Timestamptz
+
+  @@index([userId])
+  @@index([expiresAt])
 }
 
 model Session {
@@ -143,6 +159,10 @@ model Booking {
   startDate DateTime @db.Date
   endDate   DateTime @db.Date
 
+  /// Conta que acompanha o pedido (RP-23). Nulo: feito sem conta.
+  customerId String? @db.Uuid
+  customer   User?   @relation(fields: [customerId], references: [id], onDelete: SetNull)
+
   /// Apagados quando o pedido não vira locação (RP-14).
   customerName  String?
   customerPhone String?
@@ -162,6 +182,7 @@ model Booking {
   updatedAt DateTime @updatedAt @db.Timestamptz
 
   @@index([modelId])
+  @@index([customerId, startDate])
   @@index([status, startDate])
   @@index([customerPhone, createdAt])
   @@index([ipHash, createdAt])

@@ -3,12 +3,12 @@
 import type { AdminBikeModel } from "@clube/contracts";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { OutcomeMessage } from "@/components/common/outcome";
+import { useSave } from "@/components/common/use-save";
 import { Button } from "@/components/ui/button";
 import { panel } from "@/content/panel";
 import { useHydrated } from "@/lib/hydrated";
 import { deleteModel, setVisibility } from "@/lib/panel-client";
-import { OutcomeMessage } from "./outcome";
-import { useSave } from "./use-save";
 import { isOnSite } from "./visibility-badge";
 
 const text = panel.model;

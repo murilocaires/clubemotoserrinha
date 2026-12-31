@@ -1,11 +1,11 @@
 import type { AdminBikeModel } from "@clube/contracts";
 import Link from "next/link";
+import { boxClass } from "@/components/common/panel-box";
 import { buttonVariants } from "@/components/ui/button";
 import { RateList } from "@/components/ui/rate-list";
 import { panel } from "@/content/panel";
 import { visibleRates } from "@/lib/rates";
 import { ModelPhoto } from "./model-photo";
-import { boxClass } from "./panel-box";
 import { VisibilityBadge } from "./visibility-badge";
 
 const text = panel.fleet;

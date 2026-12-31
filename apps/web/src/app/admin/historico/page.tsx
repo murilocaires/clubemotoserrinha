@@ -1,8 +1,8 @@
 import { type AuditEntry, PAGE_SIZE } from "@clube/contracts";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { countPages, Pagination, readPage } from "@/components/admin/pagination";
-import { boxClass, Empty } from "@/components/admin/panel-box";
+import { countPages, Pagination, readPage } from "@/components/common/pagination";
+import { boxClass, Empty } from "@/components/common/panel-box";
 import { panel } from "@/content/panel";
 import { listAudit } from "@/lib/admin-api";
 import { describeChanges, describeEntry } from "@/lib/audit";

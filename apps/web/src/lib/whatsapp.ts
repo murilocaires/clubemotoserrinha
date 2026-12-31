@@ -1,6 +1,9 @@
 import { type AdminBooking, formatCalendarDate } from "@clube/contracts";
 import { panel } from "@/content/panel";
 
+const chatUrl = (phone: string, message: string) =>
+  `https://wa.me/${phone.replace(/\D/g, "")}?text=${encodeURIComponent(message)}`;
+
 /** Conversa com a mensagem pronta para a situação do pedido. `null` se o contato foi apagado. */
 export function whatsappLink(booking: AdminBooking): string | null {
   const { customerName, customerPhone, status } = booking;
@@ -12,5 +15,12 @@ export function whatsappLink(booking: AdminBooking): string | null {
     start: formatCalendarDate(booking.startDate),
     end: formatCalendarDate(booking.endDate),
   });
-  return `https://wa.me/${customerPhone.replace(/\D/g, "")}?text=${encodeURIComponent(message)}`;
+  return chatUrl(customerPhone, message);
 }
+
+/** Conversa com o link de nova senha (RP-25). O código vai depois do `#`, fora do servidor. */
+export const passwordLinkChat = (
+  { token, name, phone }: { token: string; name: string; phone: string },
+  origin: string,
+) =>
+  chatUrl(phone, panel.passwordMessage(name.split(" ")[0] ?? "", `${origin}/nova-senha#${token}`));

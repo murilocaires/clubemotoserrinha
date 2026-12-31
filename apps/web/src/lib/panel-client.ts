@@ -5,7 +5,10 @@ import {
   type ChangePassword,
   errorSchema,
   type Login,
+  type Register,
+  type ResetPassword,
   type saveBikeModelSchema,
+  type UpdateAccount,
 } from "@clube/contracts";
 import type { z } from "zod";
 import { panel } from "@/content/panel";
@@ -42,6 +45,17 @@ async function send(method: Method, url: string, payload?: unknown): Promise<Wri
 }
 
 export const signIn = (credentials: Login) => send("POST", "/api/auth/login", credentials);
+export const register = (data: Register) => send("POST", "/api/auth/register", data);
+export const resetPassword = (data: ResetPassword) =>
+  send("POST", "/api/auth/reset-password", data);
+export const updateAccount = (data: UpdateAccount) => send("PUT", "/api/account", data);
+export const deleteAccount = (password: string) =>
+  send("POST", "/api/account/delete", { password });
+export const claimBooking = (idempotencyKey: string) =>
+  send("POST", "/api/account/bookings/claim", { idempotencyKey });
+export const cancelMyBooking = (id: string) => send("POST", `/api/account/bookings/${id}/cancel`);
+export const createPasswordLink = (bookingId: string) =>
+  send("POST", `/api/admin/bookings/${bookingId}/password-link`);
 export const signOut = () => send("POST", "/api/auth/logout");
 export const changePassword = (passwords: ChangePassword) =>
   send("POST", "/api/auth/password", passwords);

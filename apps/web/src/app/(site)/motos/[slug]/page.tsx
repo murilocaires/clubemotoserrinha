@@ -1,7 +1,6 @@
 import { todayInBahia } from "@clube/contracts";
 import { ArrowLeft, CalendarDays, MapPin, MessageCircle } from "lucide-react";
 import type { Metadata } from "next";
-
 import { notFound } from "next/navigation";
 import { BookingFlow } from "@/components/booking/booking-flow";
 import { CurrentRates, RatesProvider } from "@/components/booking/rates";
@@ -9,7 +8,9 @@ import { CatalogLink } from "@/components/catalog-link";
 import { PageSection } from "@/components/page-section";
 import { BikePhoto } from "@/components/ui/bike-photo";
 import { bike as text } from "@/content/bike";
+import { findAccount } from "@/lib/account-api";
 import { getBikeModel } from "@/lib/api";
+import { formatPhone } from "@/lib/format";
 
 type Props = PageProps<"/motos/[slug]">;
 
@@ -23,8 +24,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function BikePage({ params }: Props) {
-  const bike = await getBikeModel((await params).slug);
+  const [bike, account] = await Promise.all([getBikeModel((await params).slug), findAccount()]);
   if (!bike) notFound();
+  const contact = account && { name: account.name, phone: formatPhone(account.phone) };
 
   const icons = [CalendarDays, MapPin, MessageCircle];
 
@@ -67,7 +69,7 @@ export default async function BikePage({ params }: Props) {
             <p className="eyebrow text-accent">{text.dates.title}</p>
             <h1 className="mt-3 mb-5 text-[2rem]">{bike.name}</h1>
             <CurrentRates />
-            <BookingFlow slug={bike.slug} today={todayInBahia()} />
+            <BookingFlow slug={bike.slug} today={todayInBahia()} account={contact} />
           </div>
         </RatesProvider>
       </div>

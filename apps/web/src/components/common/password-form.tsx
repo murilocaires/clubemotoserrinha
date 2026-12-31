@@ -1,19 +1,24 @@
 "use client";
 
-import { type ChangePassword, changePasswordSchema, MIN_PASSWORD_LENGTH } from "@clube/contracts";
+import {
+  type ChangePassword,
+  changePasswordSchema,
+  MIN_PASSWORD_LENGTH,
+  type UserRole,
+} from "@clube/contracts";
 import { type FormEvent, useRef, useState } from "react";
+import { OutcomeMessage } from "@/components/common/outcome";
+import { useSave } from "@/components/common/use-save";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { panel } from "@/content/panel";
 import { useHydrated } from "@/lib/hydrated";
 import { changePassword } from "@/lib/panel-client";
-import { OutcomeMessage } from "./outcome";
-import { useSave } from "./use-save";
 
 const text = panel.account;
 type Errors = Partial<Record<keyof ChangePassword, string | undefined>>;
 
-export function PasswordForm() {
+export function PasswordForm({ userRole }: { userRole: UserRole }) {
   const hydrated = useHydrated();
   const { busy, outcome, setOutcome, save } = useSave();
   const [errors, setErrors] = useState<Errors>({});
@@ -64,7 +69,7 @@ export function PasswordForm() {
         type="password"
         name="newPassword"
         label={text.next}
-        help={text.nextHelp(MIN_PASSWORD_LENGTH)}
+        help={text.nextHelp(MIN_PASSWORD_LENGTH[userRole])}
         autoComplete="new-password"
         required
         disabled={!hydrated}
