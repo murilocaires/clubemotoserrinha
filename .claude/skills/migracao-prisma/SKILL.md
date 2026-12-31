@@ -6,10 +6,10 @@ description: Como alterar o schema e criar migração segura com Prisma 7 e Post
 
 Prisma fixado em 7.10.x. A linha 8 é outra API: não instale sem versão e não siga exemplo dela. Documentação: https://www.prisma.io/docs/orm/v7
 
-1. Edite o schema e gere sem aplicar: `prisma migrate dev --create-only --name <verbo_objeto>`.
+1. Em `packages/db`, edite o schema e gere sem aplicar: `pnpm exec prisma migrate dev --create-only --name <verbo_objeto>`.
 2. **Leia o SQL.** Acrescente à mão o que o Prisma não expressa: exclusão, `CHECK`, índice parcial.
-3. Aplique local, rode o seed e `pnpm check`.
-4. Rode `prisma migrate dev` de novo: não pode querer desfazer o SQL manual.
+3. Na raiz, `pnpm db:migrate` aplica e regenera o cliente. Rode o seed e `pnpm check`.
+4. Rode `pnpm db:migrate` de novo: não pode querer desfazer o SQL manual.
 
 ## Mudança segura
 A versão antiga ainda está no ar enquanto a migração roda.

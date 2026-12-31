@@ -1,0 +1,42 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated"
+  moduleFormat        = "esm"
+  importFileExtension = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// O que aparece no catálogo. As unidades físicas ficam em Bike (RP-03).
+model BikeModel {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  slug         String   @unique
+  name         String
+  dailyCents   Int
+  weeklyCents  Int
+  monthlyCents Int
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now()) @db.Timestamptz
+  updatedAt    DateTime @updatedAt @db.Timestamptz
+  bikes        Bike[]
+}
+
+enum BikeStatus {
+  AVAILABLE
+  MAINTENANCE
+  INACTIVE
+}
+
+model Bike {
+  id        String     @id @default(uuid(7)) @db.Uuid
+  modelId   String     @db.Uuid
+  model     BikeModel  @relation(fields: [modelId], references: [id], onDelete: Restrict)
+  plate     String     @unique
+  status    BikeStatus @default(AVAILABLE)
+  createdAt DateTime   @default(now()) @db.Timestamptz
+  updatedAt DateTime   @updatedAt @db.Timestamptz
+
+  @@index([modelId])
+}

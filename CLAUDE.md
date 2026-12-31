@@ -7,25 +7,25 @@ Estado atual e próximo passo: @docs/estado.md
 
 ## Mapa do repositório
 
-| Caminho | Conteúdo | Dono |
-|---|---|---|
-| `apps/web` | Next.js (App Router): site, `/app` (cliente), `/admin` | frontend |
-| `apps/web/src/components/ui`, `src/styles` | Design system | designer |
-| `apps/web/src/content` | Textos da interface e do site | copywriter |
-| `apps/api` | Fastify: módulos por domínio | backend |
-| `packages/contracts` | Schemas Zod compartilhados (única fonte dos tipos da API) | arquiteto |
-| `packages/db` | Prisma: schema, migrações, seed | backend |
-| `e2e` | Playwright | qa |
-| `infra`, `.github` | Docker, proxy, CI, deploy | devops |
-| `docs` | Regras de negócio, specs, decisões, design, operação | produto / arquiteto |
+| Caminho                                    | Conteúdo                                                  | Dono                |
+| ------------------------------------------ | --------------------------------------------------------- | ------------------- |
+| `apps/web`                                 | Next.js (App Router): site, `/app` (cliente), `/admin`    | frontend            |
+| `apps/web/src/components/ui`, `src/styles` | Design system                                             | designer            |
+| `apps/web/src/content`                     | Textos da interface e do site                             | copywriter          |
+| `apps/api`                                 | Fastify: módulos por domínio                              | backend             |
+| `packages/contracts`                       | Schemas Zod compartilhados (única fonte dos tipos da API) | arquiteto           |
+| `packages/db`                              | Prisma: schema, migrações, seed                           | backend             |
+| `e2e`                                      | Playwright                                                | qa                  |
+| `infra`, `.github`                         | Docker, proxy, CI, deploy                                 | devops              |
+| `docs`                                     | Regras de negócio, specs, decisões, design, operação      | produto / arquiteto |
 
-Pastas de código só passam a existir na fase F0 do `docs/roadmap.md`.
+A api roda TypeScript direto no Node, sem compilar: importe com extensão `.ts` e use só sintaxe apagável (sem `enum` nem propriedade no construtor).
 
-## Comandos (contrato que a F0 deve cumprir)
+## Comandos
 
 - `pnpm dev`: sobe web e api
 - `pnpm check`: lint + tipos + testes unitários e de integração. É o portão de qualidade
-- `pnpm test:e2e`: Playwright em celular e desktop
+- `pnpm test:e2e`: Playwright em celular e desktop, sobre `pnpm build` e banco com seed
 - `pnpm db:migrate`, `pnpm db:seed`: banco local
 - `node --test .claude/tests/*.test.mjs`: testa a própria configuração dos agentes
 
