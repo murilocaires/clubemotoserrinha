@@ -1,12 +1,4 @@
-import { randomInt } from "node:crypto";
-import {
-  BOOKING_CODE_ALPHABET,
-  BOOKING_CODE_LENGTH,
-  type BookingReceipt,
-  type CreateBooking,
-  countDays,
-  quoteRental,
-} from "@clube/contracts";
+import { type BookingReceipt, type CreateBooking, countDays, quoteRental } from "@clube/contracts";
 import {
   type Database,
   type DatabaseClient,
@@ -17,6 +9,7 @@ import { fromDatabaseDate, toDatabaseDate } from "../../dates.ts";
 import { HttpError } from "../../errors.ts";
 import { lockActiveUser } from "../auth/session.ts";
 import { assertValidPeriod, getBikeModel, isAvailable, modelNotFound } from "../catalog/service.ts";
+import { drawCode } from "./code.ts";
 import { MAX_BOOKINGS_PER_IP, MAX_BOOKINGS_PER_PHONE, retryAfter } from "./limits.ts";
 
 interface Context {
@@ -58,7 +51,13 @@ async function createInTransaction(
   const createdAt = now();
   assertValidPeriod(input, createdAt);
 
-  await enforceLimit(tx, { customerPhone: input.phone }, MAX_BOOKINGS_PER_PHONE, createdAt);
+  // Locação feita na loja não tem IP e não gasta o limite de quem pede pelo site.
+  await enforceLimit(
+    tx,
+    { customerPhone: input.phone, ipHash: { not: null } },
+    MAX_BOOKINGS_PER_PHONE,
+    createdAt,
+  );
   // Sempre depois do telefone, para dois envios nunca esperarem um pelo outro.
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(2, hashtext(${ipHash}))`;
   await enforceLimit(tx, { ipHash }, MAX_BOOKINGS_PER_IP, createdAt);
@@ -154,7 +153,7 @@ async function findPrevious(
 
 async function enforceLimit(
   tx: DatabaseClient,
-  where: { customerPhone: string } | { ipHash: string },
+  where: { customerPhone: string; ipHash: { not: null } } | { ipHash: string },
   max: number,
   now: Date,
 ): Promise<void> {
@@ -173,8 +172,3 @@ async function enforceLimit(
     { retryAfterSeconds: retry.seconds },
   );
 }
-
-const drawCode = () =>
-  Array.from({ length: BOOKING_CODE_LENGTH }, () =>
-    BOOKING_CODE_ALPHABET.charAt(randomInt(BOOKING_CODE_ALPHABET.length)),
-  ).join("");

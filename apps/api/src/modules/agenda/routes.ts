@@ -12,7 +12,7 @@ export const agendaRoutes: FastifyPluginAsyncZod<Dependencies> = async (app, { d
   app.get(
     "/admin/agenda",
     {
-      config: { access: "admin" },
+      config: { access: "staff" },
       schema: {
         querystring: agendaQuerySchema,
         response: { 200: agendaSchema, 400: errorSchema, 401: errorSchema, 403: errorSchema },

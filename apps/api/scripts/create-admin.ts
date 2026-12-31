@@ -19,12 +19,16 @@ if (chosen && (chosen.length < MIN_PASSWORD_LENGTH.ADMIN || chosen.length > 200)
 const password = chosen || randomBytes(15).toString("base64url");
 const db = createDatabase();
 const result = await saveStaff(db, { email, name, password });
+const account = await db.user.findUnique({ where: { email }, select: { role: true } });
 await db.$disconnect();
 if (!result) {
   console.error("Este e-mail já é de um cliente. Use outro para a equipe.");
   process.exit(1);
 }
 console.log(`${result === "reset" ? "Senha redefinida" : "Conta criada"}: ${email}`);
+if (account?.role === "ATTENDANT") {
+  console.log("Esta pessoa continua atendente. Para mudar, use Equipe, no painel.");
+}
 console.log(
   chosen ? "Senha: a de ADMIN_PASSWORD." : `Senha (não será mostrada de novo): ${password}`,
 );

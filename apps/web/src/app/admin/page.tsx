@@ -4,13 +4,13 @@ import Link from "next/link";
 import { BookingList } from "@/components/admin/booking-list";
 import { Empty, PanelBox } from "@/components/common/panel-box";
 import { panel } from "@/content/panel";
-import { getOverview, requireAdmin } from "@/lib/admin-api";
+import { getOverview, requireStaff } from "@/lib/admin-api";
 import { formatLongDate } from "@/lib/format";
 
 const text = panel.overview;
 
 export default async function OverviewPage() {
-  const [user, { counts, pending, today }] = await Promise.all([requireAdmin(), getOverview()]);
+  const [user, { counts, pending, today }] = await Promise.all([requireStaff(), getOverview()]);
   const stats = [
     { ...text.counts.pending, value: counts.pending, Icon: ClipboardList, filter: "pendentes" },
     { ...text.counts.pickUps, value: counts.pickUpsToday, Icon: KeyRound, filter: "confirmadas" },

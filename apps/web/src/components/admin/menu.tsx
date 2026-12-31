@@ -6,6 +6,7 @@ import {
   CalendarDays,
   ClipboardList,
   History,
+  IdCard,
   KeyRound,
   LayoutDashboard,
   LogOut,
@@ -27,8 +28,11 @@ const links = [
   { href: "/admin", label: text.overview, Icon: LayoutDashboard },
   { href: "/admin/pedidos", label: text.bookings, Icon: ClipboardList },
   { href: "/admin/agenda", label: text.agenda, Icon: CalendarDays },
-  { href: "/admin/frota", label: text.fleet, Icon: Motorbike },
   { href: "/admin/clientes", label: text.customers, Icon: Users },
+] as const;
+const adminLinks = [
+  { href: "/admin/frota", label: text.fleet, Icon: Motorbike },
+  { href: "/admin/equipe", label: text.staff, Icon: IdCard },
   { href: "/admin/historico", label: text.audit, Icon: History },
 ] as const;
 
@@ -40,6 +44,8 @@ export function AdminMenu({ user, pendingCount }: { user: SessionUser; pendingCo
   const pathname = usePathname();
   const router = useRouter();
   const [exit, setExit] = useState<"idle" | "sending" | "failed">("idle");
+
+  const visible = user.role === "ADMIN" ? [...links, ...adminLinks] : links;
 
   const isCurrent = (href: string) =>
     href === "/admin" ? pathname === href : pathname.startsWith(href);
@@ -62,7 +68,7 @@ export function AdminMenu({ user, pendingCount }: { user: SessionUser; pendingCo
       </div>
       <nav aria-label={text.label}>
         <ul className="space-y-1">
-          {links.map(({ href, label, Icon }) => (
+          {visible.map(({ href, label, Icon }) => (
             <li key={href}>
               <Link
                 href={href}

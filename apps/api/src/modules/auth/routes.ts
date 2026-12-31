@@ -115,7 +115,7 @@ export const authRoutes: FastifyPluginAsyncZod<Dependencies> = async (
   app.post(
     "/admin/password-link",
     {
-      config: { access: "admin" },
+      config: { access: "staff" },
       schema: {
         body: createPasswordLinkSchema,
         response: {

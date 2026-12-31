@@ -6,18 +6,19 @@ import {
   passwordTooShort,
   type Register,
   type ResetPassword,
+  type UserRole,
 } from "@clube/contracts";
 import { type Database, isUniqueViolation } from "@clube/db";
 import { HttpError, unauthenticated } from "../../errors.ts";
 import { hashIp, hashValue } from "../bookings/ip.ts";
 import { hashPassword, verifyPassword } from "./password.ts";
+import { issuePasswordLink } from "./password-link.ts";
 import {
   type CurrentUser,
   createSession,
   deleteOtherSessions,
   hashToken,
   lockActiveUser,
-  newToken,
 } from "./session.ts";
 
 const WINDOW_MS = 15 * 60_000;
@@ -82,8 +83,6 @@ export async function register(
   }
 }
 
-const PASSWORD_LINK_MS = 24 * 3600_000;
-
 /** Link de nova senha para a equipe enviar (RP-25). Vai ao WhatsApp da conta, não ao do pedido. */
 export async function createPasswordLink(
   db: Database,
@@ -98,19 +97,23 @@ export async function createPasswordLink(
     select: { id: true },
   });
   if (!customer) throw noAccount();
-  const token = newToken();
   return db.$transaction(async (tx) => {
     // Um de cada vez, para só o último link valer.
     if (!(await lockActiveUser(tx, customer.id))) throw noAccount();
     const { id, name, phone } = await tx.user.findUniqueOrThrow({ where: { id: customer.id } });
     if (!phone) throw noAccount();
-    await tx.passwordReset.deleteMany({ where: { userId: id } });
-    const expiresAt = new Date(now.getTime() + PASSWORD_LINK_MS);
-    await tx.passwordReset.create({ data: { tokenHash: hashToken(token), userId: id, expiresAt } });
+    const token = await issuePasswordLink(tx, id, now);
     const entry = { userId, action: "passwordLink", entity: "USER", entityId: id };
     await tx.auditLog.create({ data: { ...entry, changes: {}, createdAt: now } });
     return { token, name, phone };
   });
+}
+
+/** O contrato só conhece o mínimo do cliente; o da equipe é maior. */
+function assertLongEnough(password: string, role: UserRole, field: string): void {
+  if (password.length >= MIN_PASSWORD_LENGTH[role]) return;
+  const message = passwordTooShort(role);
+  throw new HttpError(400, "INVALID_INPUT", message, { fields: { [field]: message } });
 }
 
 /** Link enviado pela equipe (RP-25): vale uma vez e derruba todas as sessões. */
@@ -123,7 +126,12 @@ export async function resetPassword(
     new HttpError(409, "CONFLICT", "Este link já foi usado ou venceu. Peça outro à equipe.");
   const where = { tokenHash: hashToken(token), expiresAt: { gt: now } };
   // Antes do cálculo da senha, que é lento de propósito: código inventado não gasta o servidor.
-  if (!(await db.passwordReset.findUnique({ where }))) throw invalidLink();
+  const found = await db.passwordReset.findUnique({
+    where,
+    select: { user: { select: { role: true } } },
+  });
+  if (!found) throw invalidLink();
+  assertLongEnough(password, found.user.role, "password");
   const passwordHash = await hashPassword(password);
   await db.$transaction(async (tx) => {
     const reset = await tx.passwordReset.findUnique({ where, select: { userId: true } });
@@ -148,10 +156,7 @@ export async function changePassword(
   { currentPassword, newPassword }: ChangePassword,
   { now, ip, hashSecret, token }: Context & { token: string },
 ): Promise<void> {
-  if (newPassword.length < MIN_PASSWORD_LENGTH[role]) {
-    const message = passwordTooShort(role);
-    throw new HttpError(400, "INVALID_INPUT", message, { fields: { newPassword: message } });
-  }
+  assertLongEnough(newPassword, role, "newPassword");
   const ipHash = hashIp(ip, hashSecret);
   const emailHash = hashValue(email, hashSecret);
   await registerAttempt(db, { emailHash, ipHash, createdAt: now });
@@ -214,10 +219,14 @@ export async function confirmPassword(
   { now, ip, hashSecret }: Context,
 ): Promise<void> {
   const emailHash = hashValue(email, hashSecret);
-  await registerAttempt(db, { emailHash, ipHash: hashIp(ip, hashSecret), createdAt: now });
+  const ipHash = hashIp(ip, hashSecret);
+  await registerAttempt(db, { emailHash, ipHash, createdAt: now });
   const user = await db.user.findUnique({ where: { id, isActive: true } });
   if (!user) throw unauthenticated();
-  if (await verifyPassword(user.passwordHash, password)) return;
+  if (await verifyPassword(user.passwordHash, password)) {
+    await db.loginAttempt.deleteMany({ where: { emailHash, ipHash } });
+    return;
+  }
   const message = "A senha não confere.";
   throw new HttpError(400, "INVALID_INPUT", message, { fields: { password: message } });
 }

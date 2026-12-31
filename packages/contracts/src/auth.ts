@@ -1,10 +1,14 @@
 import { z } from "zod";
 import { mobilePhoneSchema, personNameSchema } from "./booking.ts";
 
-export const userRoleSchema = z.enum(["ADMIN", "CUSTOMER"]);
+export const userRoleSchema = z.enum(["ADMIN", "ATTENDANT", "CUSTOMER"]);
 export type UserRole = z.infer<typeof userRoleSchema>;
 
-const emailSchema = z
+/** Quem trabalha na loja. O atendente não mexe em frota, preços, equipe nem histórico (RP-32). */
+export const staffRoleSchema = userRoleSchema.exclude(["CUSTOMER"]);
+export type StaffRole = z.infer<typeof staffRoleSchema>;
+
+export const emailSchema = z
   .string()
   .trim()
   .toLowerCase()
@@ -19,7 +23,11 @@ export const loginSchema = z.object({
 export type Login = z.output<typeof loginSchema>;
 
 /** A equipe vê os dados de todos os clientes, então a senha dela é mais longa. */
-export const MIN_PASSWORD_LENGTH: Record<UserRole, number> = { ADMIN: 12, CUSTOMER: 8 };
+export const MIN_PASSWORD_LENGTH: Record<UserRole, number> = {
+  ADMIN: 12,
+  ATTENDANT: 12,
+  CUSTOMER: 8,
+};
 export const passwordTooShort = (role: UserRole) =>
   `Use pelo menos ${MIN_PASSWORD_LENGTH[role]} caracteres.`;
 
@@ -35,7 +43,7 @@ const newPasswordSchema = z
 /** POST /auth/password */
 export const changePasswordSchema = z.object({
   currentPassword: z.string().min(1, "Digite a senha atual.").max(200),
-  /** O mínimo da equipe, maior, a api confere pelo papel. */
+  /** O mínimo da equipe, maior, a api confere pelo papel da conta. */
   newPassword: newPasswordSchema,
 });
 export type ChangePassword = z.output<typeof changePasswordSchema>;
@@ -49,7 +57,7 @@ export const registerSchema = z.object({
 });
 export type Register = z.output<typeof registerSchema>;
 
-/** POST /auth/reset-password: o código vem do link que a equipe enviou (RP-25). */
+/** POST /auth/reset-password: o código vem do link que a equipe enviou (RP-25, RP-32). */
 export const resetPasswordSchema = z.object({
   token: z.string().min(1).max(100),
   password: newPasswordSchema,

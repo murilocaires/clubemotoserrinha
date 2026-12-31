@@ -5,9 +5,12 @@ import {
   adminOverviewSchema,
   agendaSchema,
   type BookingStatus,
+  freeBikesSchema,
   listAdminBikeModelsSchema,
   listAdminBookingsSchema,
   listAuditSchema,
+  listStaffSchema,
+  type RentalPeriod,
   type SessionUser,
 } from "@clube/contracts";
 import { redirect } from "next/navigation";
@@ -15,12 +18,19 @@ import { cache } from "react";
 import { z } from "zod";
 import { getSessionUser, read } from "./session-api";
 
-/** Quem está no painel; sem sessão de administrador, volta para "Entrar". */
-export const requireAdmin = cache(async (): Promise<SessionUser> => {
+/** Quem está no painel; sem sessão da equipe, volta para "Entrar". */
+export const requireStaff = cache(async (): Promise<SessionUser> => {
   const user = await getSessionUser();
-  if (user?.role !== "ADMIN") redirect("/entrar");
+  if (!user || user.role === "CUSTOMER") redirect("/entrar");
   return user;
 });
+
+/** Frota, equipe e histórico (RP-32). O atendente volta ao começo do painel. */
+export async function requireAdmin(): Promise<SessionUser> {
+  const user = await requireStaff();
+  if (user.role !== "ADMIN") redirect("/admin");
+  return user;
+}
 
 /** Menu e página inicial dividem a mesma busca. */
 export const getOverview = cache(async () =>
@@ -54,3 +64,11 @@ export async function getAgenda(startDate: string, page: number) {
 
 export const listAudit = async (page: number) =>
   listAuditSchema.parse(await (await read(`/admin/audit?page=${page}`)).json());
+
+export const listFreeBikes = async ({ startDate, endDate }: RentalPeriod) => {
+  const query = new URLSearchParams({ startDate, endDate });
+  return freeBikesSchema.parse(await (await read(`/admin/free-bikes?${query}`)).json()).models;
+};
+
+export const listStaff = async () =>
+  listStaffSchema.parse(await (await read("/admin/staff")).json()).items;

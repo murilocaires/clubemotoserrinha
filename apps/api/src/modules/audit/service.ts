@@ -3,10 +3,18 @@ import type { Database, Prisma } from "@clube/db";
 import { z } from "zod";
 
 const values = z.record(z.string(), z.unknown());
-/** Pedido grava `{ before, status, plate }`; frota grava `{ before, after }`. */
+/** Pedido grava `{ before, status, plate, dates? }`; o resto grava `{ before, after }`. */
 const bookingChanges = z
-  .object({ before: z.string(), status: z.string(), plate: z.string().nullable() })
-  .transform(({ before, ...after }) => ({ before: { status: before }, after }));
+  .object({
+    before: z.string().nullable(),
+    status: z.string(),
+    plate: z.string().nullable(),
+    dates: z.object({ before: values, after: values }).optional(),
+  })
+  .transform(({ before, dates, ...after }) => ({
+    before: { status: before, ...dates?.before },
+    after: { ...after, ...dates?.after },
+  }));
 const fleetChanges = z.object({ before: values.default({}), after: values.default({}) });
 const entity = auditEntrySchema.shape.entity;
 

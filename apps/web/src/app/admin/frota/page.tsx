@@ -7,12 +7,13 @@ import { countPages, Pagination, readPage } from "@/components/common/pagination
 import { Empty } from "@/components/common/panel-box";
 import { buttonClass } from "@/components/ui/button";
 import { panel } from "@/content/panel";
-import { listFleet } from "@/lib/admin-api";
+import { listFleet, requireAdmin } from "@/lib/admin-api";
 
 const text = panel.fleet;
 export const metadata: Metadata = { title: text.title };
 
 export default async function FleetPage({ searchParams }: PageProps<"/admin/frota">) {
+  await requireAdmin();
   const page = readPage((await searchParams).pagina);
   const { items, total } = await listFleet(page);
   const urlFor = (target: number) => `/admin/frota?pagina=${target}`;

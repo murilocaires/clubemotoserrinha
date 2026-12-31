@@ -1,9 +1,11 @@
 import { type BookingStatus, PAGE_SIZE } from "@clube/contracts";
+import { Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BookingList } from "@/components/admin/booking-list";
 import { countPages, Pagination, readPage } from "@/components/common/pagination";
 import { Empty } from "@/components/common/panel-box";
+import { buttonClass } from "@/components/ui/button";
 import { panel } from "@/content/panel";
 import { listBookings } from "@/lib/admin-api";
 
@@ -41,8 +43,16 @@ export default async function BookingsPage({ searchParams }: PageProps<"/admin/p
 
   return (
     <>
-      <h1 className="font-semibold text-[1.8125rem]">{text.title}</h1>
-      <p className="mt-3 text-sm text-text-muted">{text.text}</p>
+      <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
+        <div>
+          <h1 className="font-semibold text-[1.8125rem]">{text.title}</h1>
+          <p className="mt-3 text-sm text-text-muted">{text.text}</p>
+        </div>
+        <Link href="/admin/pedidos/novo" className={buttonClass}>
+          <Plus aria-hidden="true" className="size-4.5" />
+          {text.add}
+        </Link>
+      </div>
 
       <nav aria-label={text.filter} className="mt-6 mb-5.5">
         <ul className="flex flex-wrap gap-2">

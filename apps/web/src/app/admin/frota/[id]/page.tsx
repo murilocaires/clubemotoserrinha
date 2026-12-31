@@ -8,17 +8,19 @@ import { VisibilityBadge } from "@/components/admin/visibility-badge";
 import { BackLink } from "@/components/common/back-link";
 import { boxClass, PanelBox } from "@/components/common/panel-box";
 import { panel } from "@/content/panel";
-import { getFleetModel } from "@/lib/admin-api";
+import { getFleetModel, requireAdmin } from "@/lib/admin-api";
 
 const text = panel.model;
 type Props = PageProps<"/admin/frota/[id]">;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  await requireAdmin();
   const model = await getFleetModel((await params).id);
   return { title: model?.name ?? panel.fleet.notFound.title };
 }
 
 export default async function ModelPage({ params }: Props) {
+  await requireAdmin();
   const model = await getFleetModel((await params).id);
   if (!model) notFound();
   const box = `p-5 text-sm ${boxClass}`;

@@ -71,6 +71,8 @@ enum BookingStatus {
 
 enum UserRole {
   ADMIN
+  /// Atende: pedidos, agenda e clientes (RP-32).
+  ATTENDANT
   CUSTOMER
 }
 

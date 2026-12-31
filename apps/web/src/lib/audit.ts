@@ -1,16 +1,19 @@
-import type { AuditEntry } from "@clube/contracts";
+import { type AuditEntry, calendarDateSchema, formatCalendarDate } from "@clube/contracts";
 import { panel } from "@/content/panel";
 import { formatCents } from "./money";
 
 const text = panel.audit;
 const statusNames: Record<string, string> = { ...panel.status, ...panel.fleet.status };
+const roleNames: Record<string, string> = panel.staff.roles;
 
 function show(field: string, value: unknown): string {
   if (value === null || value === undefined || value === "") return text.none;
   if (typeof value === "boolean") return value ? text.yes : text.no;
   if (typeof value === "number" && field.endsWith("Cents")) return formatCents(value);
   if (field === "status") return statusNames[String(value)] ?? String(value);
-  return String(value);
+  if (field === "role") return roleNames[String(value)] ?? String(value);
+  const date = field.endsWith("Date") && calendarDateSchema.safeParse(value).data;
+  return date ? formatCalendarDate(date) : String(value);
 }
 
 /** "Alterou modelo Honda CG 160" */

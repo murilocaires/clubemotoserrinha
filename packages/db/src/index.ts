@@ -18,6 +18,11 @@ export function createDatabase(connectionString = databaseUrl()): Database {
 export const isBikeConflict = (error: unknown): boolean =>
   /Booking_no_overlap|Booking_one_active/.test(String(error));
 
+/** O banco desfez a transação porque ela e outra esperavam uma pela outra. */
+export const isDeadlock = (error: unknown): boolean =>
+  (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") ||
+  /40P01|deadlock detected/.test(String(error));
+
 /** O registro ligado foi excluído no meio do caminho. */
 export const isMissingReference = (error: unknown): boolean =>
   error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2003";
