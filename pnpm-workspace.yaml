@@ -1,0 +1,16 @@
+packages:
+  - apps/*
+  - packages/*
+  - e2e
+# Espera antes de aceitar versão recém-publicada (reduz risco de pacote comprometido).
+minimumReleaseAge: 4320
+onlyBuiltDependencies:
+  - "@prisma/engines"
+  - esbuild
+  - prisma
+  - sharp
+overrides:
+  # Vem com o Prisma e não é usado aqui; versão anterior tem falha alta (GHSA-f763-mv98-7rv9).
+  mysql2: ">=3.25.0"
+  # Usado pela CLI do Prisma (GHSA-7589-6fvf-x4pw). Remover os dois quando o Prisma atualizar.
+  effect: "^3.22.1"

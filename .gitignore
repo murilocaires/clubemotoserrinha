@@ -11,3 +11,6 @@ test-results/
 !.env.example
 .claude/settings.local.json
 .claude/.cache/
+packages/db/src/generated/
+next-env.d.ts
+*.tsbuildinfo

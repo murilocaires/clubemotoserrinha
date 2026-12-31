@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+/* Tokens nomeados pelo papel. Contexto em docs/design/identidade.md. */
+@theme {
+  --color-*: initial;
+  --color-surface: #ffffff;
+  --color-surface-soft: #f2f4f0;
+  --color-surface-strong: #183f35;
+  --color-text: #1b3028;
+  --color-text-muted: #55605a;
+  --color-text-on-strong: #ffffff;
+  --color-action: #d7f979;
+  --color-action-text: #183f35;
+  --color-border: #d5dcd5;
+  --color-danger: #b84031;
+}
+
+@layer base {
+  body {
+    @apply bg-surface text-text antialiased;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-text;
+  }
+}

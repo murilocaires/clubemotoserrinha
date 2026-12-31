@@ -1,0 +1,28 @@
+{
+  "name": "clube",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "check": "pnpm lint && pnpm test:agents && turbo run typecheck test",
+    "lint": "biome ci .",
+    "format": "biome check --write .",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:agents": "node --test .claude/tests/*.test.mjs",
+    "test:e2e": "pnpm --filter @clube/e2e test:e2e",
+    "db:migrate": "pnpm --filter @clube/db migrate && pnpm --filter @clube/db generate",
+    "db:seed": "pnpm --filter @clube/db seed"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@types/node": "^24.19.5",
+    "turbo": "2.11.17",
+    "typescript": "6.0.3"
+  }
+}

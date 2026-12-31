@@ -11,5 +11,3 @@ description: Portão de qualidade antes de dizer que algo está pronto, com chec
 5. Compare com os critérios de aceite, um a um.
 
 Relate em tabela: checagem, comando ou passo, resultado. "Não verificado" é resposta aceitável; "deve funcionar" não é. Nunca afrouxe teste, regra de lint ou tipo para ficar verde.
-
-Se um comando ainda não existe porque a F0 não terminou, diga isso.

@@ -1,0 +1,63 @@
+import type { ApiError, ErrorCode } from "@clube/contracts";
+import type { FastifyError, FastifyReply, FastifyRequest } from "fastify";
+import { hasZodFastifySchemaValidationErrors } from "fastify-type-provider-zod";
+
+const CODE_BY_STATUS: Partial<Record<number, ErrorCode>> = {
+  401: "UNAUTHENTICATED",
+  403: "FORBIDDEN",
+  404: "NOT_FOUND",
+  409: "CONFLICT",
+  429: "RATE_LIMITED",
+};
+
+export class HttpError extends Error {
+  readonly statusCode: number;
+  readonly code: ErrorCode;
+
+  constructor(statusCode: number, code: ErrorCode, message: string) {
+    super(message);
+    this.statusCode = statusCode;
+    this.code = code;
+  }
+}
+
+export function handleError(
+  error: FastifyError | HttpError,
+  request: FastifyRequest,
+  reply: FastifyReply,
+) {
+  const send = (status: number, body: Omit<ApiError, "requestId">) =>
+    reply.status(status).send({ ...body, requestId: request.id } satisfies ApiError);
+
+  if (error instanceof HttpError) {
+    return send(error.statusCode, { code: error.code, message: error.message });
+  }
+  if (hasZodFastifySchemaValidationErrors(error)) {
+    const fields = Object.fromEntries(
+      error.validation.map((issue) => [
+        issue.instancePath.replace(/^\//, "").replaceAll("/", "."),
+        issue.message ?? "Valor inválido.",
+      ]),
+    );
+    return send(400, { code: "INVALID_INPUT", message: "Confira os dados enviados.", fields });
+  }
+  if (error.statusCode && error.statusCode >= 400 && error.statusCode < 500) {
+    return send(error.statusCode, {
+      code: CODE_BY_STATUS[error.statusCode] ?? "INVALID_INPUT",
+      message:
+        error.statusCode === 429
+          ? "Muitas tentativas. Espere um pouco e tente de novo."
+          : "Não foi possível atender ao pedido.",
+    });
+  }
+  request.log.error({ err: error }, "erro inesperado");
+  return send(500, { code: "INTERNAL", message: "Algo deu errado do nosso lado. Tente de novo." });
+}
+
+export function handleNotFound(request: FastifyRequest, reply: FastifyReply) {
+  return reply.status(404).send({
+    code: "NOT_FOUND",
+    message: "Não encontramos o que você procura.",
+    requestId: request.id,
+  } satisfies ApiError);
+}

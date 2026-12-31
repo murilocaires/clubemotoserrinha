@@ -1,8 +1,9 @@
 # Estado do projeto
 
-- **Fase:** configuração dos agentes concluída; código ainda não iniciado.
-- **Feito:** site de referência lido como ideia base; propostas em `docs/produto/regras-de-negocio.md`.
-- **Próximo passo:** F0 do `docs/roadmap.md`.
-- **Aguardando o dono (não bloqueia a F0):** hospedagem (ADR 0002) e PA-01 a PA-05.
+- **Fase:** F0 (fundação) construída no ramo `feat/f0-fundacao`.
+- **Feito:** monorepo, api com `/health` e `/bike-models`, web lendo a api, banco com seed fictício, testes e CI.
+- **Próximo passo:** F1 do `docs/roadmap.md`, com `/entregar F1`.
+- **Ainda não existe:** login. Rota da api que não é `public` recusa todo mundo até a F2.
+- **Aguardando o dono (não bloqueia a F1):** hospedagem (ADR 0002) e PA-01 a PA-05.
 
 Mantenha este arquivo com até 30 linhas: ele entra no contexto de toda sessão.
