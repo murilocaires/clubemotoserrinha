@@ -9,8 +9,7 @@ import {
   type RentalPeriod,
 } from "@clube/contracts";
 import { bike } from "@/content/bike";
-
-const TIMEOUT_MS = 10_000;
+import { request } from "./request";
 
 export type FieldErrors = Partial<Record<"startDate" | "endDate" | "name" | "phone", string>>;
 
@@ -25,27 +24,6 @@ export type SubmitResult =
   | { kind: "rateLimited"; message: string }
   | { kind: "rejected" }
   | Failure;
-
-/** O prazo cobre também a leitura do corpo. Lança erro em falha de rede, estouro ou corpo ilegível. */
-async function request(url: string, init: RequestInit, cancel?: AbortSignal) {
-  // `AbortSignal.any` faria isto, mas falta em iPhones ainda em uso.
-  const controller = new AbortController();
-  const abort = () => controller.abort();
-  const timer = setTimeout(abort, TIMEOUT_MS);
-  cancel?.addEventListener("abort", abort);
-  try {
-    const response = await fetch(url, { ...init, cache: "no-store", signal: controller.signal });
-    const body: unknown = await response.json().catch((error: unknown) => {
-      // Um proxy pode recusar com HTML; aí o status basta. Em sucesso, sem corpo não há resposta.
-      if (response.ok || controller.signal.aborted) throw error;
-      return null;
-    });
-    return { response, body };
-  } finally {
-    clearTimeout(timer);
-    cancel?.removeEventListener("abort", abort);
-  }
-}
 
 /** Mensagens da api para os campos que a tela tem; `null` se nenhuma serve. */
 function readFields(body: unknown): FieldErrors | null {
@@ -66,7 +44,7 @@ export async function checkAvailability(
 ): Promise<AvailabilityResult> {
   try {
     const url = `/api/bike-models/${slug}/availability?${new URLSearchParams(period)}`;
-    const { response, body } = await request(url, {}, cancel);
+    const { response, body } = await request(url, {}, { cancel });
     if (response.ok) {
       return { kind: availabilitySchema.parse(body).available ? "available" : "unavailable" };
     }

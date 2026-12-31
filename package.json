@@ -17,7 +17,8 @@
     "test:agents": "node --test .claude/tests/*.test.mjs",
     "test:e2e": "pnpm --filter @clube/e2e test:e2e",
     "db:migrate": "pnpm --filter @clube/db migrate && pnpm --filter @clube/db generate",
-    "db:seed": "pnpm --filter @clube/db seed"
+    "db:seed": "pnpm --filter @clube/db seed",
+    "admin:create": "pnpm --filter @clube/api admin:create"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",

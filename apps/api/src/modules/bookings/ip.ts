@@ -17,5 +17,7 @@ export function ipBucket(ip: string): string {
   return `${[...head, ...zeros, ...tail].slice(0, 4).join(":")}::/64`;
 }
 
-export const hashIp = (ip: string, secret: string): string =>
-  createHmac("sha256", secret).update(ipBucket(ip)).digest("hex");
+export const hashValue = (value: string, secret: string): string =>
+  createHmac("sha256", secret).update(value).digest("hex");
+
+export const hashIp = (ip: string, secret: string): string => hashValue(ipBucket(ip), secret);

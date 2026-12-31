@@ -22,7 +22,7 @@ export default defineConfig({
     {
       command: "pnpm --filter @clube/api start",
       url: `${API}/health`,
-      env: { API_PORT: "3433", LOG_LEVEL: "warn" },
+      env: { NODE_ENV: "development", API_PORT: "3433", LOG_LEVEL: "warn" },
     },
     { command: "pnpm --filter @clube/web start -p 3100", url: WEB, env: { API_URL: API } },
     {

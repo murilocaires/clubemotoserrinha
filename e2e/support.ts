@@ -1,6 +1,15 @@
+import { execFile } from "node:child_process";
 import { randomInt, randomUUID } from "node:crypto";
-import { addDays, type RateCard, todayInBahia } from "@clube/contracts";
-import { createDatabase, type Database } from "@clube/db";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+import {
+  addDays,
+  BOOKING_CODE_ALPHABET,
+  BOOKING_CODE_LENGTH,
+  type RateCard,
+  todayInBahia,
+} from "@clube/contracts";
+import { createDatabase, type Database, databaseUrl } from "@clube/db";
 import { test as base, expect, type Page } from "@playwright/test";
 
 export { expect };
@@ -47,6 +56,30 @@ export const day = (offset: number) => addDays(todayInBahia(), offset);
 /** Telefone fictício e único, para não esbarrar no limite por WhatsApp. */
 export const newPhone = () => `(75) 9${randomInt(1000, 10_000)}-${randomInt(1000, 10_000)}`;
 
+const randomBookingCode = () =>
+  Array.from({ length: BOOKING_CODE_LENGTH }, () =>
+    BOOKING_CODE_ALPHABET.charAt(randomInt(BOOKING_CODE_ALPHABET.length)),
+  ).join("");
+
+/** Conta fictícia criada pelo mesmo comando que a loja vai usar. */
+async function createAdmin(db: Database) {
+  const email = `e2e-${randomUUID()}@example.com`;
+  const password = randomUUID();
+  await promisify(execFile)("pnpm", ["admin:create", email, "Equipe de Teste"], {
+    cwd: fileURLToPath(new URL("..", import.meta.url)),
+    env: { ...process.env, ADMIN_PASSWORD: password },
+  });
+  return {
+    email,
+    password,
+    async remove() {
+      await db.auditLog.deleteMany({ where: { user: { email } } });
+      await db.user.delete({ where: { email } });
+    },
+  };
+}
+type Admin = Awaited<ReturnType<typeof createAdmin>>;
+
 const EXAMPLE_RATES: RateCard = { dailyCents: 6000, weeklyCents: 35_000, monthlyCents: 120_000 };
 
 /** Moto só deste teste, com os preços de exemplo da spec. */
@@ -88,6 +121,25 @@ async function insertModel(db: Database, units: number, rates: Partial<RateCard>
             totalCents: 540_000,
           })),
       }),
+    /** Pedido pendente, como se tivesse vindo do site. */
+    request: (start: string, end: string, createdAt = new Date()) =>
+      db.booking.create({
+        data: {
+          code: randomBookingCode(),
+          idempotencyKey: randomUUID(),
+          modelId: model.id,
+          startDate: toDate(start),
+          endDate: toDate(end),
+          customerName: "Pessoa de Teste",
+          customerPhone: `+55759${randomInt(10_000_000, 100_000_000)}`,
+          dailyCents: 6000,
+          dailies: 5,
+          weeks: 0,
+          months: 0,
+          totalCents: 30_000,
+          createdAt,
+        },
+      }),
     requests: () => db.booking.findMany({ where: { modelId: model.id, status: "PENDING" } }),
     async remove() {
       await db.booking.deleteMany({ where: { modelId: model.id } });
@@ -103,16 +155,34 @@ type CreateModel = (options?: {
   rates?: Partial<RateCard>;
 }) => Promise<ExampleModel>;
 
-export const test = base.extend<{ createModel: CreateModel }, { db: Database }>({
+export const test = base.extend<
+  { createModel: CreateModel; newAdmin: Admin },
+  { db: Database; admin: Admin }
+>({
   db: [
     // biome-ignore lint/correctness/noEmptyPattern: o Playwright exige a desestruturação.
     async ({}, use) => {
-      const db = createDatabase();
+      const db = createDatabase(databaseUrl({ ...process.env, NODE_ENV: "test" }));
       await use(db);
       await db.$disconnect();
     },
     { scope: "worker" },
   ],
+  /** Uma conta por processo: criar a senha é lento de propósito. */
+  admin: [
+    async ({ db }, use) => {
+      const admin = await createAdmin(db);
+      await use(admin);
+      await admin.remove();
+    },
+    { scope: "worker" },
+  ],
+  /** Conta só deste teste, para mudar a senha sem atrapalhar os outros. */
+  newAdmin: async ({ db }, use) => {
+    const admin = await createAdmin(db);
+    await use(admin);
+    await admin.remove();
+  },
   createModel: async ({ db }, use) => {
     const created: ExampleModel[] = [];
     await use(async ({ units = 1, rates = {} } = {}) => {
@@ -150,6 +220,7 @@ export function countSubmissions(page: Page) {
 }
 
 export async function expectNoSideScroll(page: Page) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
+  // `innerWidth` cresce junto no celular emulado e esconderia o problema.
+  const width = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(width).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0);
 }

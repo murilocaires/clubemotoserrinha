@@ -1,7 +1,9 @@
 import { randomInt, randomUUID } from "node:crypto";
-import type { CreateBookingInput } from "@clube/contracts";
+import type { CreateBookingInput, UserRole } from "@clube/contracts";
 import type { Database } from "@clube/db";
 import { type AppDependencies, buildApp } from "../src/app.ts";
+import { hashPassword } from "../src/modules/auth/password.ts";
+import { createSession, sessionCookie } from "../src/modules/auth/session.ts";
 
 /** 22h30 de 10/03/2027 em Serrinha: em UTC já é dia 11. */
 export const NOW = new Date("2027-03-11T01:30:00Z");
@@ -10,6 +12,7 @@ export const testApp = (dependencies: Pick<AppDependencies, "db"> & Partial<AppD
   buildApp({
     ipHashSecret: "segredo-so-de-teste-com-32-caracteres",
     trustedProxies: "loopback",
+    secureCookies: true,
     now: () => NOW,
     ...dependencies,
   });
@@ -68,3 +71,16 @@ export const bookingRow = (modelId: string) => ({
   months: 0,
   totalCents: 30000,
 });
+
+export const PASSWORD = "senha só de teste";
+const passwordHash = hashPassword(PASSWORD);
+
+/** Conta fictícia já com sessão aberta em `NOW`. */
+export async function createUser(db: Database, role: UserRole = "ADMIN") {
+  const email = `${randomUUID()}@example.com`;
+  const user = await db.user.create({
+    data: { email, name: "Equipe de teste", role, passwordHash: await passwordHash },
+  });
+  const [cookie = ""] = sessionCookie(await createSession(db, user.id, NOW), true).split(";");
+  return { ...user, cookie };
+}

@@ -9,7 +9,7 @@ import {
   quoteRental,
   type RentalPeriod,
 } from "@clube/contracts";
-import { type FormEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
@@ -27,6 +27,7 @@ import {
   FIELD_ORDER,
   validateBooking,
 } from "@/lib/booking-fields";
+import { useHydrated } from "@/lib/hydrated";
 import { createIdempotencyKeys } from "@/lib/idempotency";
 import { formatCents } from "@/lib/money";
 import { BookingSummary, type SummaryState } from "./booking-summary";
@@ -48,15 +49,6 @@ type BookingFormProps = {
   focusStart: boolean;
   onConfirmed: (receipt: BookingReceipt, phone: string) => void;
 };
-
-const noSubscription = () => () => {};
-/** Falso até o JavaScript assumir a página. */
-const useHydrated = () =>
-  useSyncExternalStore(
-    noSubscription,
-    () => true,
-    () => false,
-  );
 
 const isDateField = (field: BookingField) => field === "startDate" || field === "endDate";
 

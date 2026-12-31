@@ -1,5 +1,11 @@
 import "./messages.ts";
 
+export * from "./admin-agenda.ts";
+export * from "./admin-audit.ts";
+export * from "./admin-booking.ts";
+export * from "./admin-customers.ts";
+export * from "./admin-fleet.ts";
+export * from "./auth.ts";
 export * from "./booking.ts";
 export * from "./catalog.ts";
 export * from "./errors.ts";

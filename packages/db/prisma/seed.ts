@@ -2,7 +2,7 @@ import { createDatabase } from "../src/index.ts";
 import { databaseUrl } from "../src/url.ts";
 
 const { hostname } = new URL(databaseUrl());
-if (process.env.NODE_ENV === "production" || !["localhost", "127.0.0.1"].includes(hostname)) {
+if (process.env.NODE_ENV !== "development" || !["localhost", "127.0.0.1"].includes(hostname)) {
   throw new Error("O seed tem dados fictícios e só roda em banco local.");
 }
 

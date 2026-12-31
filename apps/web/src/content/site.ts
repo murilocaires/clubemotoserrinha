@@ -20,6 +20,7 @@ export const site = {
     ride: "Vamos rodar?",
     bikes: "Conheça as motos",
     howItWorks: "Como alugar",
+    admin: "Área administrativa",
     demo: "Versão de apresentação · fotos e valores ilustrativos",
   },
   instagramUrl: "https://www.instagram.com/clubelocacoesdeveiculos/",

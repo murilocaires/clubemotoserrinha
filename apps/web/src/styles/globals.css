@@ -29,6 +29,30 @@
   --color-success: #56742f;
   --color-success-soft: #f0f5e8;
 
+  /* Painel da equipe. */
+  --color-panel: #f6f7f3;
+  --color-panel-head: #f7f9f3;
+  --color-panel-border: #e1e6da;
+  --color-menu-active: #315646;
+  --color-menu-hover: #284e40;
+  --color-menu-border: #365848;
+  --color-menu-text: #dce6de;
+  --color-menu-text-active: #e4ffb8;
+  --color-menu-label: #a1bbac;
+  /* Situações: texto a 4,5:1 ou mais sobre o fundo. */
+  --color-status-neutral: #55684c;
+  --color-status-neutral-soft: #ecf0e7;
+  --color-status-pending: #87611a;
+  --color-status-pending-soft: #fcf2d7;
+  --color-status-confirmed: #3f6b79;
+  --color-status-confirmed-soft: #e6f1f4;
+  --color-status-active: #4f6f32;
+  --color-status-active-soft: #eaf3d9;
+  --color-status-maintenance: #87573c;
+  --color-status-maintenance-soft: #f8eae1;
+  --color-status-ended: #925444;
+  --color-status-ended-soft: #f7e7e3;
+
   --radius-*: initial;
   --radius-control: 0.4375rem;
   --radius-card: 0.75rem;

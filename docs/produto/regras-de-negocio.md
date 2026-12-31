@@ -34,6 +34,12 @@ O site de referência (`docs/referencia/analise.md`) é só uma ideia base. Cál
 | RP-13 | Repetir o mesmo envio devolve o mesmo pedido. Limites em 24 h: 5 pedidos por WhatsApp e 60 por IP. | Internet ruim gera toque repetido. O limite por IP é folgado porque operadoras móveis dividem um IP entre muitos clientes |
 | RP-14 | Nome e WhatsApp do pedido servem só para a equipe responder a ele, sem divulgação. Se não virar locação, são apagados 90 dias após a data de retirada pedida. O site avisa a finalidade e o prazo, sem caixa de aceite. | Necessidade e finalidade (LGPD). O contato responde a um pedido da própria pessoa; base legal e texto final dependem do dono |
 | RP-15 | O código do pedido é aleatório e serve de referência na conversa com a equipe; não abre consulta pública. | Código pode ser repassado ou adivinhado; não deve expor dado |
+| RP-16 | A equipe entra com e-mail e senha. A sessão vale 7 dias e termina ao sair ou ao redefinir a senha. | Uso diário no celular sem digitar senha toda hora |
+| RP-17 | Todo administrador pode tudo no painel. | Equipe pequena; papéis menores entram quando houver necessidade |
+| RP-18 | A equipe pode confirmar enquanto o período não terminou, entregar entre o dia da retirada e a véspera da devolução, e receber a qualquer momento. Devolver antes libera a moto; o valor não muda sozinho. | Reflete o balcão. Acerto de valor é conversa com o cliente até existir pagamento |
+| RP-19 | Moto não devolvida no prazo continua ocupada até voltar: não é oferecida para período que comece até hoje, e a unidade só tem uma locação em andamento. | Não se entrega moto que está na rua |
+| RP-20 | Moto com reserva confirmada ou em andamento não pode ser inativada. Pode entrar em manutenção a qualquer momento, mas não é entregue enquanto estiver nela: a equipe troca a moto da reserva. | Quebra não avisa; reserva feita não pode sumir |
+| RP-21 | Modelo com algum pedido não é excluído, só sai do site. | Preserva o histórico |
 
 ## Perguntas ao dono
 | Id | Pergunta |
