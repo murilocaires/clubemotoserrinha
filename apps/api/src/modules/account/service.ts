@@ -19,10 +19,11 @@ const CLAIM_WINDOW_MS = 24 * 3600_000;
 const CURRENT_LIMIT = 50;
 
 export async function getAccount(db: Database, id: string): Promise<Account> {
-  const user = await db.user.findUniqueOrThrow({
-    where: { id },
+  const user = await db.user.findUnique({
+    where: { id, isActive: true },
     select: { name: true, email: true, phone: true },
   });
+  if (!user) throw unauthenticated();
   return { ...user, phone: user.phone ?? "" };
 }
 
@@ -35,7 +36,13 @@ export async function updateAccount(
   const { id } = user;
   const phoneChanged = (await getAccount(db, id)).phone !== phone;
   // Quem acha a conta aberta não leva para outro número o link de nova senha.
-  if (phoneChanged) await confirmPassword(db, user, password ?? "", context);
+  if (phoneChanged) {
+    if (!password) {
+      const message = "Digite sua senha.";
+      throw new HttpError(400, "INVALID_INPUT", message, { fields: { password: message } });
+    }
+    await confirmPassword(db, user, password, context);
+  }
   await db.$transaction(async (tx) => {
     if (!(await lockActiveUser(tx, id))) throw unauthenticated();
     await tx.user.update({ where: { id }, data: { name, phone } });

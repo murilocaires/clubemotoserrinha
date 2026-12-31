@@ -141,7 +141,7 @@ test("CA-8 e 10: muda os dados e exclui a conta", async ({ page, customer }) => 
   await expect(phone).toBeFocused();
   await phone.fill("(75) 90000-1234");
   await panel(page).button("Salvar dados").click();
-  await expect(page.getByText("A senha não confere.")).toBeVisible();
+  await expect(page.getByText("Digite sua senha.").first()).toBeVisible();
   await page.getByLabel("Sua senha, para mudar o WhatsApp").fill(customer.password);
   await panel(page).button("Salvar dados").click();
   await expect(page.getByText("Dados salvos.")).toBeVisible();
@@ -236,4 +236,25 @@ test("sair da conta não deixa o pedido na aba para a próxima pessoa", async ({
   await page.getByRole("button", { name: "Sair" }).click();
   await expect(page).toHaveURL(/\/entrar$/);
   expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
+});
+
+test("CA-3: quem diz que o pedido não é seu não o leva para a conta", async ({
+  page,
+  customer,
+  createModel,
+}) => {
+  const { model, url } = await createModel();
+  await openAvailable(page, url(day(2), day(7)));
+  await fillContact(page);
+  await screen(page).submit.click();
+  await page.getByRole("link", { name: "Criar conta" }).click();
+  await expect(panel(page).heading("Criar conta")).toBeVisible();
+  await fillRegister(page, customer);
+  await panel(page).button("Criar conta").click();
+  await panel(page).button("Não é meu").click();
+  await expect(page.locator(":focus")).toContainText("Tudo bem");
+  await page.reload();
+  await expect(page.getByText("Nenhuma reserva em aberto")).toBeVisible();
+  await expect(page.getByText("Este pedido é seu?")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: model.name })).toHaveCount(0);
 });

@@ -68,6 +68,7 @@ export function PasswordLink({ bookingId }: { bookingId?: string }) {
           autoCapitalize="none"
           required
           disabled={!hydrated}
+          readOnly={sending}
           error={emailError}
           // O link pronto é da conta anterior.
           onChange={() => setState({})}

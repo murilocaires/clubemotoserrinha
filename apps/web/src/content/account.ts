@@ -73,6 +73,7 @@ export const account = {
       summary: (model: string, start: string, end: string) => `${model}, de ${start} a ${end}.`,
       confirm: "Sim, trazer para a conta",
       dismiss: "Não é meu",
+      dismissed: "Tudo bem. O pedido não entrou na sua conta.",
       pending: "Trazendo",
       done: "O pedido agora está na sua conta.",
       failed: "Não conseguimos trazer o pedido agora. Tente de novo.",

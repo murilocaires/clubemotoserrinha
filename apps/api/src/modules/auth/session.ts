@@ -62,9 +62,12 @@ export const deleteSession = (db: Database, token: string) =>
 export const deleteOtherSessions = (db: DatabaseClient, userId: string, token: string) =>
   db.session.deleteMany({ where: { userId, tokenHash: { not: hashToken(token) } } });
 
-/** Segura a conta até o fim da transação: a exclusão dela não passa no meio. */
+/**
+ * Segura a conta até o fim da transação: a exclusão dela não passa no meio. `NO KEY` deixa o
+ * histórico ser gravado ao mesmo tempo; sem isso, cancelar e ligar um pedido se travariam.
+ */
 export async function lockActiveUser(tx: DatabaseClient, id: string): Promise<boolean> {
   const rows = await tx.$queryRaw<unknown[]>`
-    SELECT id FROM "User" WHERE id = ${id}::uuid AND "isActive" FOR UPDATE`;
+    SELECT id FROM "User" WHERE id = ${id}::uuid AND "isActive" FOR NO KEY UPDATE`;
   return rows.length > 0;
 }

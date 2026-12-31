@@ -348,7 +348,8 @@ test("mudar o WhatsApp exige a senha; mudar só o nome, não", async () => {
   const { cookie, phone, password } = await createCustomer();
   expect((await changeAccount(cookie, { name: "Novo", phone })).statusCode).toBe(200);
   const other = { name: "Novo", phone: randomPhone() };
-  expect((await changeAccount(cookie, other)).json().fields).toHaveProperty("password");
+  const { fields } = (await changeAccount(cookie, other)).json();
+  expect(fields).toEqual({ password: "Digite sua senha." });
   const wrong = await changeAccount(cookie, { ...other, password: "errada" });
   expect(wrong.json().fields).toHaveProperty("password");
   expect((await changeAccount(cookie, { ...other, password })).statusCode).toBe(200);

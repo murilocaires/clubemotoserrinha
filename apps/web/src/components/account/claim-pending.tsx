@@ -14,7 +14,7 @@ const text = account.bookings.claim;
 
 /** Oferece ligar à conta o pedido que a pessoa acabou de fazer sem ela (RP-23). */
 export function ClaimPending() {
-  const { busy, outcome, save } = useSave();
+  const { busy, outcome, setOutcome, save } = useSave();
   const [pending, setPending] = useState<PendingClaim | null>(null);
 
   // Só depois da hidratação: o servidor não conhece o sessionStorage.
@@ -23,6 +23,11 @@ export function ClaimPending() {
   function forget() {
     clearPendingClaim();
     setPending(null);
+  }
+
+  function dismiss() {
+    forget();
+    setOutcome({ tone: "success", message: text.dismissed });
   }
 
   async function claim({ idempotencyKey }: PendingClaim) {
@@ -46,7 +51,7 @@ export function ClaimPending() {
             <Button onClick={() => claim(pending)} pendingLabel={busy ? text.pending : undefined}>
               {text.confirm}
             </Button>
-            <Button variant="secondary" disabled={busy} onClick={forget}>
+            <Button variant="secondary" disabled={busy} onClick={dismiss}>
               {text.dismiss}
             </Button>
           </div>
